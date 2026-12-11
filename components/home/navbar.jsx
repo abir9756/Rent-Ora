@@ -1,0 +1,231 @@
+"use client"
+
+import { useState } from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { Search, Menu, X, LayoutDashboard, LogOut } from "lucide-react"
+
+const navItems = [
+  { name: "Home", href: "/" },
+  { name: "All Equipment", href: "/all-equipment" },
+  { name: "About Us", href: "/about" },
+  { name: "How It Works", href: "/how-it-works" },
+  { name: "Contact", href: "/contact" },
+]
+
+export default function Navbar({ user = null, onLogout }) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const pathname = usePathname()
+
+  const isActive = (href) => pathname === href
+
+  return (
+    <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-[#080B24]/95 backdrop-blur-xl">
+      <nav className="mx-auto flex h-[76px] max-w-[1600px] items-center justify-between px-5 md:px-8 lg:px-12">
+        {/* Logo */}
+        <Link
+          href="/"
+          className="group flex shrink-0 items-center gap-2.5"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div className="relative flex h-10 w-10 items-center justify-center">
+            <svg
+              viewBox="0 0 48 48"
+              className="h-full w-full drop-shadow-[0_0_12px_rgba(124,58,237,0.6)]"
+              fill="none"
+            >
+              <path
+                d="M24 2L44 13V35L24 46L4 35V13L24 2Z"
+                fill="url(#rentora-gradient)"
+              />
+              <path d="M24 2V24L44 13L24 2Z" fill="#C084FC" />
+              <path d="M24 24L44 13V35L24 46V24Z" fill="#6D28D9" />
+              <path d="M24 24L4 13V35L24 46V24Z" fill="#9333EA" />
+              <path
+                d="M24 13L34 18.5V29.5L24 35L14 29.5V18.5L24 13Z"
+                fill="#080B24"
+              />
+              <defs>
+                <linearGradient
+                  id="rentora-gradient"
+                  x1="4"
+                  y1="2"
+                  x2="44"
+                  y2="46"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop stopColor="#C084FC" />
+                  <stop offset="1" stopColor="#6D28D9" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <div>
+            <h1 className="text-xl font-extrabold tracking-tight text-white">
+              RENTORA
+            </h1>
+            <p className="hidden text-[10px] tracking-wide text-gray-400 sm:block">
+              Access equipment. Unlock possibilities.
+            </p>
+          </div>
+        </Link>
+
+        {/* Desktop Navigation */}
+        <div className="hidden items-center gap-7 lg:flex xl:gap-9">
+          {navItems.map((item) => (
+            <Link
+              key={item.name}
+              href={item.href}
+              className={`relative py-7 text-sm font-medium transition-colors duration-300 ${
+                isActive(item.href)
+                  ? "text-white"
+                  : "text-gray-300 hover:text-purple-400"
+              }`}
+            >
+              {item.name}
+
+              <span
+                className={`absolute bottom-0 left-0 h-[2px] rounded-full bg-purple-500 transition-all duration-300 ${
+                  isActive(item.href) ? "w-full" : "w-0"
+                }`}
+              />
+            </Link>
+          ))}
+        </div>
+
+        {/* Right Actions */}
+        <div className="hidden items-center gap-4 md:flex">
+          <Link
+            href="/all-equipment"
+            aria-label="Search equipment"
+            className="rounded-full p-2 text-white transition hover:bg-white/10 hover:text-purple-400"
+          >
+            <Search size={21} />
+          </Link>
+
+          {user ? (
+            <>
+              <Link
+                href="/dashboard"
+                className="flex items-center gap-2 rounded-full border border-purple-500/50 px-5 py-2 text-sm font-semibold text-white transition hover:bg-purple-600"
+              >
+                <LayoutDashboard size={16} />
+                Dashboard
+              </Link>
+
+              <button
+                onClick={() => onLogout?.()}
+                className="flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-purple-600 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-purple-900/30 transition hover:scale-105 hover:shadow-purple-500/30"
+              >
+                <LogOut size={16} />
+                Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="rounded-full border border-purple-500/70 px-6 py-2 text-sm font-semibold text-white transition hover:bg-purple-600/20"
+              >
+                Login
+              </Link>
+
+              <Link
+                href="/register"
+                className="rounded-full bg-gradient-to-r from-violet-600 to-purple-600 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-purple-900/30 transition hover:scale-105 hover:shadow-purple-500/30"
+              >
+                Register
+              </Link>
+            </>
+          )}
+        </div>
+
+        {/* Mobile Menu Button */}
+        <button
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className="rounded-lg p-2 text-white transition hover:bg-white/10 md:hidden"
+          aria-label="Toggle navigation menu"
+          aria-expanded={mobileMenuOpen}
+        >
+          {mobileMenuOpen ? <X size={25} /> : <Menu size={25} />}
+        </button>
+      </nav>
+
+      {/* Mobile Navigation */}
+      {mobileMenuOpen && (
+        <div className="border-t border-white/10 bg-[#0B0E2A] px-5 py-5 shadow-2xl md:hidden">
+          <div className="flex flex-col gap-2">
+            {navItems.map((item) => (
+              <Link
+                key={item.name}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`rounded-lg px-4 py-3 text-sm font-medium transition ${
+                  isActive(item.href)
+                    ? "bg-purple-600/20 text-purple-400"
+                    : "text-gray-300 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                {item.name}
+              </Link>
+            ))}
+
+            <div className="my-2 border-t border-white/10" />
+
+            <Link
+              href="/all-equipment"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-gray-300 hover:bg-white/5"
+            >
+              <Search size={18} />
+              Search Equipment
+            </Link>
+
+            {user ? (
+              <>
+                <Link
+                  href="/dashboard"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-white hover:bg-white/5"
+                >
+                  <LayoutDashboard size={18} />
+                  Dashboard
+                </Link>
+
+                <button
+                  onClick={() => {
+                    onLogout?.()
+                    setMobileMenuOpen(false)
+                  }}
+                  className="flex items-center gap-3 rounded-lg px-4 py-3 text-left text-sm text-red-400 hover:bg-red-500/10"
+                >
+                  <LogOut size={18} />
+                  Logout
+                </button>
+              </>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 pt-2">
+                <Link
+                  href="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-full border border-purple-500/70 py-3 text-center text-sm font-semibold text-white"
+                >
+                  Login
+                </Link>
+
+                <Link
+                  href="/register"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-full bg-gradient-to-r from-violet-600 to-purple-600 py-3 text-center text-sm font-semibold text-white"
+                >
+                  Register
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </header>
+  )
+}

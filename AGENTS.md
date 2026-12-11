@@ -1,6 +1,6 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -17,9 +17,8 @@ Next.js 16 App Router starter (repo root, no `src/`) with Better Auth + MongoDB 
 - Install with `npm install`; `package-lock.json` is the lockfile.
 - `npm run dev` — dev server.
 - `npm run lint` — ESLint flat config; no file arguments.
-- `npm run typecheck` — `tsc --noEmit`.
 - `npm run build` — production build.
-- `npm run format` — Prettier, but only writes `**/*.{ts,tsx}`. The `.js` auth files are not covered; run `npx prettier --write <file>` on them explicitly.
+- `npm run format` — Prettier over `**/*.{js,jsx,mjs}`.
 - No test runner or CI is configured. Don't assume `npm test` exists.
 
 ## Auth
@@ -31,9 +30,9 @@ Next.js 16 App Router starter (repo root, no `src/`) with Better Auth + MongoDB 
 
 ## Conventions and gotchas
 
-- `@/*` maps to the repo root (`tsconfig.json`), not to `src/`.
+- `@/*` maps to the repo root (`jsconfig.json`), not to `src/`.
 - shadcn is configured with the `base-nova` style and `@base-ui/react` primitives, not Radix. Add components with `npx shadcn@latest add <name>`; they go in `components/ui`.
-- `cn` comes from the npm package `cn`; `lib/utils.ts` only re-exports it. Don't add `clsx`/`tailwind-merge` or rewrite that re-export.
-- Auth modules are `.js`, and `tsc` includes only `ts`/`tsx`/`mts`; `npm run typecheck` does not check them.
+- `cn` comes from the npm package `cn`; `lib/utils.js` only re-exports it. Don't add `clsx`/`tailwind-merge` or rewrite that re-export.
+- The project is plain JavaScript: components are `.jsx`, modules are `.js`, and there is no type checker.
 - Prettier style: no semicolons, double quotes, LF, Tailwind class sorting via `prettier-plugin-tailwindcss` (`app/globals.css`).
 - `CLAUDE.md` imports this file; keep repository guidance here.

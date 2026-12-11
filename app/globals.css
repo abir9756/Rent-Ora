@@ -127,3 +127,84 @@
     @apply font-sans;
     }
 }
+
+/* use this css*/
+
+@import "tailwindcss";
+
+:root {
+  --background: #080b24;
+  --foreground: #ffffff;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #080b24;
+  color: #ffffff;
+  min-height: 100vh;
+  background-image:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(105, 45, 220, 0.18),
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at 0% 45%,
+      rgba(65, 35, 150, 0.12),
+      transparent 40%
+    ),
+    radial-gradient(
+      ellipse at 100% 80%,
+      rgba(105, 45, 220, 0.10),
+      transparent 40%
+    );
+  background-attachment: fixed;
+}
+
+::selection {
+  background: #8b5cf6;
+  color: white;
+}
+
+
+/* Main website background */
+.rentora-bg {
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(110, 55, 220, 0.16),
+      transparent 45%
+    ),
+    #080b24;
+}
+
+/* Purple glowing section */
+.rentora-glow {
+  background:
+    radial-gradient(
+      ellipse at 50% 50%,
+      rgba(110, 45, 220, 0.30),
+      transparent 65%
+    ),
+    #080b24;
+}
+
+/* Equipment cards */
+.rentora-card {
+  background: linear-gradient(
+    145deg,
+    #171936,
+    #0d1029
+  );
+  border: 1px solid rgba(139, 92, 246, 0.20);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.20);
+}
+
+/* Purple hover glow */
+.rentora-card:hover {
+  border-color: rgba(139, 92, 246, 0.65);
+  box-shadow: 0 0 25px rgba(124, 58, 237, 0.18);
+}
