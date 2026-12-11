@@ -125,14 +125,14 @@ export default function Navbar({ user = null, onLogout }) {
           ) : (
             <>
               <Link
-                href="/login"
+                href="/signIn"
                 className="rounded-full border border-purple-500/70 px-6 py-2 text-sm font-semibold text-white transition hover:bg-purple-600/20"
               >
                 Login
               </Link>
 
               <Link
-                href="/register"
+                href="/signUp"
                 className="rounded-full bg-gradient-to-r from-violet-600 to-purple-600 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-purple-900/30 transition hover:scale-105 hover:shadow-purple-500/30"
               >
                 Register
