@@ -33,9 +33,21 @@ const navItemsByRole = {
       href: "/dashboard/owner",
       icon: LayoutDashboard,
     },
-    { label: "Add Equipment", soon: true, icon: PlusCircle },
-    { label: "My Equipment", soon: true, icon: CalendarDays },
-    { label: "My Equipment Rental", soon: true, icon: ClipboardList },
+    {
+      label: "Add Equipment",
+      href: "/dashboard/owner/new",
+      icon: PlusCircle,
+    },
+    {
+      label: "My Equipment",
+      href: "/dashboard/owner/equipment",
+      icon: CalendarDays,
+    },
+    {
+      label: "My Equipment Rental",
+      href: "/dashboard/owner/rentals",
+      icon: ClipboardList,
+    },
     {
       label: "My Profile",
       href: "/dashboard/profile",
@@ -44,11 +56,10 @@ const navItemsByRole = {
   ],
   customer: [
     {
-      label: "Dashboard",
-      href: "/dashboard/customer",
-      icon: LayoutDashboard,
+      label: "My Rentals",
+      href: "/dashboard/customer/rentals",
+      icon: ClipboardList,
     },
-    { label: "My Rentals", soon: true, icon: ClipboardList },
     {
       label: "Favorites",
       href: "/dashboard/customer/favorites",
@@ -139,7 +150,7 @@ function DashboardSidebar({ user, pathname, onNavigate }) {
   }
 
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-white/5 bg-[#0a0820] px-4 py-5">
+    <div className="flex h-full flex-col rounded-2xl border border-purple-500/15 bg-gradient-to-b from-[#0e0a2c] via-[#0a0722] to-[#070418] px-4 py-5 shadow-[0_24px_70px_-45px_rgba(124,58,237,0.65)]">
       <BrandBlock />
 
       <span className="mt-5 w-fit rounded-full bg-[#7c3aed]/20 px-3 py-1 text-[10px] font-semibold text-[#c4b5fd]">
@@ -192,7 +203,7 @@ function DashboardSidebar({ user, pathname, onNavigate }) {
               className={cn(
                 "flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-[12px] font-medium transition",
                 active
-                  ? "bg-gradient-to-r from-[#7c3aed] to-[#5b21b6] text-white shadow-lg shadow-purple-950/40"
+                  ? "bg-gradient-to-r from-[#7c3aed] to-[#5b21b6] text-white shadow-[0_12px_32px_-16px_rgba(124,58,237,0.95)]"
                   : "text-white/60 hover:bg-white/5 hover:text-white"
               )}
             >
@@ -247,6 +258,14 @@ function DashboardSidebar({ user, pathname, onNavigate }) {
               >
                 {promo.cta}
               </Link>
+            ) : user.role === "owner" ? (
+              <Link
+                href="/dashboard/owner/new"
+                onClick={onNavigate}
+                className="w-full rounded-md bg-gradient-to-r from-[#7c3aed] to-[#6d28d9] py-1.5 text-[10.5px] font-semibold text-white transition hover:from-[#8b5cf6] hover:to-[#7c3aed]"
+              >
+                {promo.cta}
+              </Link>
             ) : (
               <button
                 type="button"
@@ -273,6 +292,10 @@ export function DashboardShell({ user, children }) {
   const pageTitles = {
     "/dashboard/profile": "My Profile",
     "/dashboard/customer/favorites": "My Favorites",
+    "/dashboard/customer/rentals": "My Rentals",
+    "/dashboard/owner/new": "Add Equipment",
+    "/dashboard/owner/equipment": "My Equipment",
+    "/dashboard/owner/rentals": "My Equipment Rental",
   }
 
   const handleSignOut = async () => {
@@ -283,8 +306,17 @@ export function DashboardShell({ user, children }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#050318] px-3 py-3 lg:px-4">
-      <div className="mx-auto flex min-h-[calc(100vh-24px)] w-full max-w-[1680px] gap-4">
+    <div className="relative min-h-screen overflow-hidden bg-transparent px-3 py-3 lg:px-4">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-40 left-1/4 size-[480px] rounded-full bg-[#7c3aed]/10 blur-[130px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-0 bottom-0 size-[420px] rounded-full bg-[#4c1d95]/20 blur-[120px]"
+      />
+
+      <div className="relative z-10 mx-auto flex min-h-[calc(100vh-24px)] w-full max-w-[1680px] gap-4">
         <aside
           className={cn(
             "hidden w-[276px] shrink-0 lg:block",
@@ -325,7 +357,7 @@ export function DashboardShell({ user, children }) {
         ) : null}
 
         <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <header className="relative z-30 flex items-center justify-between gap-3 rounded-2xl border border-white/5 bg-[#0a0820]/90 px-4 py-3 backdrop-blur">
+          <header className="relative z-30 flex items-center justify-between gap-3 rounded-2xl border border-purple-500/10 bg-[#0b0824]/85 px-4 py-3 shadow-[0_18px_50px_-40px_rgba(124,58,237,0.8)] backdrop-blur-xl">
             <div className="flex items-center gap-2">
               <button
                 type="button"

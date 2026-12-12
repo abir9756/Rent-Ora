@@ -55,7 +55,7 @@ export function DashboardOverview({
 
   return (
     <div className="flex flex-col gap-4 pb-6">
-      <section className="relative overflow-hidden rounded-2xl border border-purple-500/20">
+      <section className="relative overflow-hidden rounded-2xl border border-purple-500/25 shadow-[0_30px_90px_-55px_rgba(124,58,237,0.7)]">
         <Image
           src="/image/hero-excavator.png"
           alt=""
@@ -115,7 +115,7 @@ export function DashboardOverview({
           return (
             <div
               key={stat.label}
-              className="rounded-2xl border border-purple-500/15 bg-[#0b0925] p-3.5 sm:p-4"
+              className="rounded-2xl border border-purple-500/20 bg-[#0b0925]/95 p-3.5 shadow-[0_18px_50px_-40px_rgba(124,58,237,0.6)] sm:p-4"
             >
               <span
                 className={cn(
@@ -147,7 +147,7 @@ export function DashboardOverview({
       </section>
 
       <section className="grid gap-4 xl:grid-cols-[1.55fr_1fr]">
-        <div className="rounded-2xl border border-purple-500/15 bg-[#0b0925] p-4">
+        <div className="rounded-2xl border border-purple-500/20 bg-[#0b0925]/95 p-4 shadow-[0_18px_50px_-40px_rgba(124,58,237,0.6)]">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[14.5px] font-semibold text-white">
               Recent Rentals

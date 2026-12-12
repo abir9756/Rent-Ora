@@ -43,6 +43,7 @@ const stats = [
 const promo = {
   title: "Add More Equipment and Grow Your Business",
   cta: "Add Equipment",
+  href: "/dashboard/owner/new",
 }
 
 export function OwnerDashboard({ user, equipment = [] }) {
@@ -52,7 +53,7 @@ export function OwnerDashboard({ user, equipment = [] }) {
       equipment={equipment}
       eyebrow="Owner Dashboard"
       subtitle="Manage your equipment and rental activities from your owner dashboard."
-      cta={{ label: "Add New Equipment" }}
+      cta={{ label: "Add New Equipment", href: "/dashboard/owner/new" }}
       stats={stats}
       promo={promo}
     />
