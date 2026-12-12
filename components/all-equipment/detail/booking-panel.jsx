@@ -1,0 +1,256 @@
+"use client"
+
+import { useState } from "react"
+import {
+  CalendarDays,
+  LockKeyhole,
+  MapPin,
+  Minus,
+  NotebookPen,
+  Phone,
+  Plus,
+  Wallet,
+} from "lucide-react"
+
+import { cn } from "@/lib/utils"
+import { toast } from "@/components/ui/toast"
+import { formatPrice } from "@/components/all-equipment/equipment-utils"
+
+const fieldClass =
+  "h-11 w-full rounded-lg border border-white/10 bg-[#0d1029] pr-3 pl-9 text-[12px] text-white outline-none transition placeholder:text-white/25 focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/15 [color-scheme:dark]"
+
+const textareaClass =
+  "min-h-[76px] w-full resize-none rounded-lg border border-white/10 bg-[#0d1029] px-3 py-2.5 text-[12px] text-white outline-none transition placeholder:text-white/25 focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/15"
+
+function Field({ icon: Icon, children }) {
+  return (
+    <div className="relative">
+      {Icon ? (
+        <Icon className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-[#a78bfa]" />
+      ) : null}
+      {children}
+    </div>
+  )
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export function BookingPanel({ equipment }) {
+  const available = Math.max(0, Number(equipment.availableQuantity) || 0)
+  const maxQuantity = Math.max(1, available)
+  const unitPrice = Number(equipment.rentalPrice) || 0
+
+  const [startDate, setStartDate] = useState("")
+  const [endDate, setEndDate] = useState("")
+  const [quantity, setQuantity] = useState(1)
+  const [contact, setContact] = useState("")
+  const [address, setAddress] = useState("")
+  const [notes, setNotes] = useState("")
+
+  const start = startDate ? new Date(startDate) : null
+  const end = endDate ? new Date(endDate) : null
+  const rentalDays =
+    start && end && end > start
+      ? Math.max(1, Math.ceil((end - start) / DAY_MS))
+      : 1
+  const total = unitPrice * rentalDays * quantity
+
+  const handleSubmit = (event) => {
+    event.preventDefault()
+
+    if (!startDate || !endDate) {
+      toast.add({
+        title: "Select rental dates",
+        description: "Choose a rental start and end date to continue.",
+      })
+      return
+    }
+
+    if (end <= start) {
+      toast.add({
+        title: "Invalid rental period",
+        description: "The rental end date must be after the start date.",
+      })
+      return
+    }
+
+    if (!contact.trim() || !address.trim()) {
+      toast.add({
+        title: "Contact details required",
+        description: "Add a contact number and delivery address.",
+      })
+      return
+    }
+
+    toast.add({
+      title: "Payment is coming soon",
+      description:
+        "Online booking and Stripe checkout aren't connected yet — your request was not submitted.",
+    })
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="rentora-card flex flex-col gap-4 rounded-2xl p-4"
+    >
+      <div className="flex items-center gap-2.5">
+        <span className="grid size-8 place-items-center rounded-lg bg-[#7c3aed]/20 text-[#c4b5fd]">
+          <CalendarDays className="size-4" />
+        </span>
+        <h2 className="text-[15px] font-semibold text-white">Book Equipment</h2>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+        <label className="block">
+          <span className="mb-1.5 block text-[10.5px] font-medium text-white/55">
+            Rental Start Date
+          </span>
+          <Field icon={CalendarDays}>
+            <input
+              id="booking-start"
+              type="date"
+              value={startDate}
+              min={new Date().toISOString().slice(0, 10)}
+              onChange={(event) => setStartDate(event.target.value)}
+              className={fieldClass}
+            />
+          </Field>
+        </label>
+
+        <label className="block">
+          <span className="mb-1.5 block text-[10.5px] font-medium text-white/55">
+            Rental End Date
+          </span>
+          <Field icon={CalendarDays}>
+            <input
+              id="booking-end"
+              type="date"
+              value={endDate}
+              min={startDate || new Date().toISOString().slice(0, 10)}
+              onChange={(event) => setEndDate(event.target.value)}
+              className={fieldClass}
+            />
+          </Field>
+        </label>
+      </div>
+
+      <div>
+        <span className="mb-1.5 block text-[10.5px] font-medium text-white/55">
+          Required Quantity
+        </span>
+        <div className="flex h-11 items-center gap-2 rounded-lg border border-white/10 bg-[#0d1029] px-2">
+          <button
+            type="button"
+            onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+            aria-label="Decrease quantity"
+            className="grid size-7 place-items-center rounded-md text-white/60 transition hover:bg-white/5 hover:text-white"
+          >
+            <Minus className="size-3.5" />
+          </button>
+
+          <span className="flex-1 text-center text-[13px] font-semibold text-white">
+            {quantity}
+          </span>
+
+          <button
+            type="button"
+            onClick={() =>
+              setQuantity((value) => Math.min(maxQuantity, value + 1))
+            }
+            aria-label="Increase quantity"
+            className="grid size-7 place-items-center rounded-md text-white/60 transition hover:bg-white/5 hover:text-white"
+          >
+            <Plus className="size-3.5" />
+          </button>
+        </div>
+        <p className="mt-1 text-[9.5px] text-white/30">
+          {available > 0
+            ? `${available} unit${available === 1 ? "" : "s"} available`
+            : "This equipment is currently unavailable"}
+        </p>
+      </div>
+
+      <label className="block">
+        <span className="mb-1.5 block text-[10.5px] font-medium text-white/55">
+          Contact Number
+        </span>
+        <Field icon={Phone}>
+          <input
+            id="booking-contact"
+            type="tel"
+            value={contact}
+            onChange={(event) => setContact(event.target.value)}
+            placeholder="01XXXXXXXXX"
+            className={fieldClass}
+          />
+        </Field>
+      </label>
+
+      <label className="block">
+        <span className="mb-1.5 block text-[10.5px] font-medium text-white/55">
+          Delivery Address
+        </span>
+        <Field icon={MapPin}>
+          <input
+            id="booking-address"
+            type="text"
+            value={address}
+            onChange={(event) => setAddress(event.target.value)}
+            placeholder="Enter your address"
+            className={fieldClass}
+          />
+        </Field>
+      </label>
+
+      <label className="block">
+        <span className="mb-1.5 block text-[10.5px] font-medium text-white/55">
+          Additional Notes (Optional)
+        </span>
+        <Field>
+          <textarea
+            id="booking-notes"
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            placeholder="Any special requests..."
+            className={textareaClass}
+          />
+        </Field>
+      </label>
+
+      <div className="flex items-center justify-between gap-3 border-t border-white/5 pt-4">
+        <span className="flex items-center gap-1.5 text-[12px] text-white/55">
+          <Wallet className="size-3.5" />
+          Total Amount
+        </span>
+        <span className="text-[20px] font-bold text-[#c4b5fd]">
+          {formatPrice(total)}
+        </span>
+      </div>
+
+      <button
+        type="submit"
+        disabled={available <= 0}
+        className={cn(
+          "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#7c3aed] to-[#5b21b6] px-5 text-[12px] font-semibold text-white shadow-lg shadow-purple-950/40 transition hover:from-[#8b5cf6] hover:to-[#7c3aed]",
+          available <= 0 && "cursor-not-allowed opacity-60"
+        )}
+      >
+        <Wallet className="size-4" />
+        Proceed to Payment
+      </button>
+
+      <p className="flex items-center justify-center gap-1.5 text-[9.5px] text-white/30">
+        <LockKeyhole className="size-3" />
+        Secure payment with Stripe
+      </p>
+
+      <p className="flex items-start gap-1.5 rounded-lg bg-[#7c3aed]/10 px-2.5 py-2 text-[9.5px] leading-4 text-white/40">
+        <NotebookPen className="mt-0.5 size-3 shrink-0" />
+        {rentalDays} day{rentalDays === 1 ? "" : "s"} · {quantity} unit
+        {quantity === 1 ? "" : "s"} · ৳{unitPrice.toLocaleString("en-US")} per
+        unit / day
+      </p>
+    </form>
+  )
+}

@@ -1,11 +1,11 @@
 "use client"
 
-import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight, Heart, MapPin, Star } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { useFavorites } from "@/lib/favorites"
 import {
   formatPrice,
   getCategoryMeta,
@@ -15,7 +15,8 @@ import {
 } from "@/components/all-equipment/equipment-utils"
 
 export function EquipmentListingCard({ item, view = "grid" }) {
-  const [saved, setSaved] = useState(false)
+  const { ready, isFavorite, toggleFavorite } = useFavorites()
+  const saved = ready && isFavorite(item._id)
   const category = getCategoryMeta(item.category)
   const status = getStatusMeta(item.status)
   const rating = getRating(item)
@@ -26,10 +27,16 @@ export function EquipmentListingCard({ item, view = "grid" }) {
     <article
       id={`equipment-${item._id}`}
       className={cn(
-        "rentora-card group flex overflow-hidden rounded-xl transition duration-300 hover:-translate-y-1",
+        "rentora-card group relative flex overflow-hidden rounded-xl transition duration-300 hover:-translate-y-1",
         isList ? "flex-col sm:flex-row" : "flex-col"
       )}
     >
+      <Link
+        href={`/all-equipment/${item._id}`}
+        aria-label={`View details for ${item.equipmentName}`}
+        className="absolute inset-0 z-10 rounded-xl"
+      />
+
       <div
         className={cn(
           "relative shrink-0 overflow-hidden bg-[#12142e]",
@@ -61,10 +68,10 @@ export function EquipmentListingCard({ item, view = "grid" }) {
 
         <button
           type="button"
-          onClick={() => setSaved((value) => !value)}
+          onClick={() => toggleFavorite(item._id)}
           aria-label={saved ? "Remove from favorites" : "Add to favorites"}
           className={cn(
-            "absolute top-3 right-3 grid size-8 place-items-center rounded-full backdrop-blur transition",
+            "absolute top-3 right-3 z-20 grid size-8 place-items-center rounded-full backdrop-blur transition",
             saved
               ? "bg-rose-500 text-white"
               : "bg-[#171936]/80 text-white/80 hover:text-rose-300"
@@ -142,13 +149,10 @@ export function EquipmentListingCard({ item, view = "grid" }) {
               {item.availableQuantity ?? 0} available
             </span>
 
-            <Link
-              href={`#equipment-${item._id}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#7c3aed] to-[#6d28d9] px-4 py-2 text-[11px] font-semibold text-white transition hover:from-[#8b5cf6] hover:to-[#7c3aed]"
-            >
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#7c3aed] to-[#6d28d9] px-4 py-2 text-[11px] font-semibold text-white">
               View Details
               <ArrowRight className="size-3.5" />
-            </Link>
+            </span>
           </div>
         </div>
       </div>

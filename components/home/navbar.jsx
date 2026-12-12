@@ -13,7 +13,7 @@ import {
 } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
 import { UserMenu } from "@/components/home/user-menu"
-import { UserAvatar } from "@/components/dashboard/user-avatar"
+import { UserAvatar } from "@/components/dashboard/shared/user-avatar"
 import {
   dashboardPath,
   normalizeRole,

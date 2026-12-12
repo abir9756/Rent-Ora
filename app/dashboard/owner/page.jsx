@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 
-import { DashboardOverview } from "@/components/dashboard/dashboard-overview"
+import { OwnerDashboard } from "@/components/dashboard/owner/owner-dashboard"
 import { getEquipment } from "@/lib/api/allEquipment"
 import { dashboardPath } from "@/lib/dashboard-routes"
 import { requireDashboardUser, toDashboardUser } from "@/lib/dashboard-session"
@@ -26,5 +26,5 @@ export default async function OwnerDashboardPage() {
     equipment = []
   }
 
-  return <DashboardOverview user={user} equipment={equipment} />
+  return <OwnerDashboard user={user} equipment={equipment} />
 }

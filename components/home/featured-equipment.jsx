@@ -21,6 +21,7 @@ export async function FeaturedEquipment() {
         location: item.location,
         image: getEquipmentImage(item),
         alt: item.equipmentName,
+        href: `/all-equipment/${item._id}`,
       }))
     }
   } catch (error) {

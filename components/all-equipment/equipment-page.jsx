@@ -8,7 +8,7 @@ export async function EquipmentPage() {
 
   try {
     const data = await getEquipment("")
-    console.log('allEquipment',data)
+    console.log("allEquipment", data)
 
     if (Array.isArray(data)) {
       equipment = data

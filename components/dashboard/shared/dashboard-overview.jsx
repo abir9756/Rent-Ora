@@ -2,17 +2,7 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import {
-  ArrowRight,
-  CalendarDays,
-  ClipboardCheck,
-  DollarSign,
-  Heart,
-  Package,
-  Star,
-  Users,
-  Wallet,
-} from "lucide-react"
+import { ArrowRight } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { toast } from "@/components/ui/toast"
@@ -21,149 +11,6 @@ import {
   getEquipmentImage,
   getStatusMeta,
 } from "@/components/all-equipment/equipment-utils"
-
-const overviewByRole = {
-  owner: {
-    eyebrow: "Owner Dashboard",
-    subtitle:
-      "Manage your equipment and rental activities from your owner dashboard.",
-    cta: "Add New Equipment",
-    ctaSoon: true,
-    stats: [
-      {
-        label: "Total Equipment",
-        value: "12",
-        foot: "+2 new",
-        footClass: "text-emerald-400",
-        icon: Package,
-        iconClass: "bg-sky-500/15 text-sky-300",
-      },
-      {
-        label: "Total Rentals",
-        value: "28",
-        foot: "+12%",
-        footClass: "text-emerald-400",
-        icon: CalendarDays,
-        iconClass: "bg-violet-500/15 text-violet-300",
-      },
-      {
-        label: "Total Earnings",
-        value: "$8,450",
-        foot: "+18%",
-        footClass: "text-emerald-400",
-        icon: DollarSign,
-        iconClass: "bg-emerald-500/15 text-emerald-300",
-      },
-      {
-        label: "Pending Requests",
-        value: "5",
-        foot: "View Details",
-        footClass: "text-[#c4b5fd]",
-        link: true,
-        icon: Star,
-        iconClass: "bg-amber-400/15 text-amber-300",
-      },
-    ],
-    promo: {
-      title: "Add More Equipment and Grow Your Business",
-      cta: "Add Equipment",
-      ctaSoon: true,
-    },
-  },
-  customer: {
-    eyebrow: "Customer Dashboard",
-    subtitle:
-      "Track your rentals, saved equipment and upcoming bookings in one place.",
-    cta: "Browse Equipment",
-    ctaHref: "/all-equipment",
-    stats: [
-      {
-        label: "Active Rentals",
-        value: "2",
-        foot: "+1 this week",
-        footClass: "text-emerald-400",
-        icon: CalendarDays,
-        iconClass: "bg-violet-500/15 text-violet-300",
-      },
-      {
-        label: "Total Rentals",
-        value: "8",
-        foot: "+12%",
-        footClass: "text-emerald-400",
-        icon: Package,
-        iconClass: "bg-sky-500/15 text-sky-300",
-      },
-      {
-        label: "Total Spent",
-        value: "$4,120",
-        foot: "+8%",
-        footClass: "text-emerald-400",
-        icon: Wallet,
-        iconClass: "bg-emerald-500/15 text-emerald-300",
-      },
-      {
-        label: "Saved Equipment",
-        value: "5",
-        foot: "View Saved",
-        footClass: "text-[#c4b5fd]",
-        link: true,
-        icon: Heart,
-        iconClass: "bg-rose-500/15 text-rose-300",
-      },
-    ],
-    promo: {
-      title: "Need Equipment for Your Next Project?",
-      cta: "Browse Equipment",
-      ctaHref: "/all-equipment",
-    },
-  },
-  admin: {
-    eyebrow: "Admin Dashboard",
-    subtitle:
-      "Keep an eye on users, listings and approvals across the RENTORA marketplace.",
-    cta: "Review Equipment",
-    ctaHref: "/all-equipment",
-    stats: [
-      {
-        label: "Total Users",
-        value: "4",
-        foot: "+1 new",
-        footClass: "text-emerald-400",
-        icon: Users,
-        iconClass: "bg-sky-500/15 text-sky-300",
-      },
-      {
-        label: "Total Equipment",
-        value: "26",
-        foot: "Across 7 categories",
-        footClass: "text-white/40",
-        icon: Package,
-        iconClass: "bg-violet-500/15 text-violet-300",
-      },
-      {
-        label: "Pending Approvals",
-        value: "5",
-        foot: "Needs review",
-        footClass: "text-amber-300",
-        icon: ClipboardCheck,
-        iconClass: "bg-amber-400/15 text-amber-300",
-      },
-      {
-        label: "Platform Revenue",
-        value: "$48,200",
-        foot: "+18%",
-        footClass: "text-emerald-400",
-        icon: DollarSign,
-        iconClass: "bg-emerald-500/15 text-emerald-300",
-      },
-    ],
-    promo: {
-      title: "Keep the RENTORA Marketplace Running Smoothly",
-      cta: "Review Equipment",
-      ctaHref: "/all-equipment",
-    },
-  },
-}
 
 const renterPool = ["John Doe", "Sarah Khan", "Ahmed Ali"]
 
@@ -184,8 +31,15 @@ function formatRentalWindow(createdAt) {
   return `${dateFormatter.format(start)} - ${dateFormatter.format(end)}`
 }
 
-export function DashboardOverview({ user, equipment = [] }) {
-  const overview = overviewByRole[user.role] ?? overviewByRole.customer
+export function DashboardOverview({
+  user,
+  equipment = [],
+  eyebrow,
+  subtitle,
+  cta = {},
+  stats = [],
+  promo = {},
+}) {
   const firstName = user.name?.trim().split(/\s+/)[0] || "there"
 
   const recentRentals = [...equipment]
@@ -214,7 +68,7 @@ export function DashboardOverview({ user, equipment = [] }) {
 
         <div className="relative px-6 py-8 sm:px-8 sm:py-10 lg:py-12">
           <span className="inline-flex rounded-full bg-[#7c3aed]/25 px-3 py-1 text-[10px] font-semibold tracking-wide text-[#d8b4fe]">
-            {overview.eyebrow}
+            {eyebrow}
           </span>
 
           <h1 className="mt-4 max-w-lg text-[26px] leading-[1.15] font-bold text-white sm:text-[32px]">
@@ -226,24 +80,24 @@ export function DashboardOverview({ user, equipment = [] }) {
           </h1>
 
           <p className="mt-3 max-w-md text-[12.5px] leading-5 text-white/60">
-            {overview.subtitle}
+            {subtitle}
           </p>
 
-          {overview.ctaHref ? (
+          {cta.href ? (
             <Link
-              href={overview.ctaHref}
+              href={cta.href}
               className="mt-5 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#7c3aed] to-[#5b21b6] px-5 py-2.5 text-[11.5px] font-semibold text-white shadow-lg shadow-purple-950/50 transition hover:from-[#8b5cf6] hover:to-[#7c3aed]"
             >
-              {overview.cta}
+              {cta.label}
               <ArrowRight className="size-3.5" />
             </Link>
           ) : (
             <button
               type="button"
-              onClick={() => handleSoon(overview.cta)}
+              onClick={() => handleSoon(cta.label)}
               className="mt-5 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#7c3aed] to-[#5b21b6] px-5 py-2.5 text-[11.5px] font-semibold text-white shadow-lg shadow-purple-950/50 transition hover:from-[#8b5cf6] hover:to-[#7c3aed]"
             >
-              {overview.cta}
+              {cta.label}
               <ArrowRight className="size-3.5" />
             </button>
           )}
@@ -255,7 +109,7 @@ export function DashboardOverview({ user, equipment = [] }) {
       </section>
 
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {overview.stats.map((stat) => {
+        {stats.map((stat) => {
           const Icon = stat.icon
 
           return (
@@ -381,24 +235,24 @@ export function DashboardOverview({ user, equipment = [] }) {
 
           <div className="relative flex h-full flex-col justify-between gap-6">
             <h2 className="max-w-[230px] text-[19px] leading-6 font-bold text-white">
-              {overview.promo.title}
+              {promo.title}
             </h2>
 
-            {overview.promo.ctaHref ? (
+            {promo.href ? (
               <Link
-                href={overview.promo.ctaHref}
+                href={promo.href}
                 className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-4 py-2 text-[11px] font-semibold text-white backdrop-blur transition hover:bg-white/25"
               >
-                {overview.promo.cta}
+                {promo.cta}
                 <ArrowRight className="size-3.5" />
               </Link>
             ) : (
               <button
                 type="button"
-                onClick={() => handleSoon(overview.promo.cta)}
+                onClick={() => handleSoon(promo.cta)}
                 className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-4 py-2 text-[11px] font-semibold text-white backdrop-blur transition hover:bg-white/25"
               >
-                {overview.promo.cta}
+                {promo.cta}
                 <ArrowRight className="size-3.5" />
               </button>
             )}

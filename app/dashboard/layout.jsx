@@ -1,5 +1,5 @@
 import { Toaster } from "@/components/ui/toast"
-import { DashboardShell } from "@/components/dashboard/dashboard-shell"
+import { DashboardShell } from "@/components/dashboard/shared/dashboard-shell"
 import { requireDashboardUser, toDashboardUser } from "@/lib/dashboard-session"
 
 export const dynamic = "force-dynamic"

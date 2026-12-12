@@ -12,9 +12,23 @@ const categoryStyles = {
   Electronics: "bg-violet-500/15 text-violet-300",
 }
 
-export function EquipmentCard({ name, category, price, location, image, alt }) {
+export function EquipmentCard({
+  name,
+  category,
+  price,
+  location,
+  image,
+  alt,
+  href = "#featured",
+}) {
   return (
-    <article className="rentora-card group flex flex-col overflow-hidden rounded-xl transition duration-300 hover:-translate-y-1">
+    <article className="rentora-card group relative flex flex-col overflow-hidden rounded-xl transition duration-300 hover:-translate-y-1">
+      <Link
+        href={href}
+        aria-label={`View details for ${name}`}
+        className="absolute inset-0 z-10 rounded-xl"
+      />
+
       <div className="relative aspect-[3/2] overflow-hidden">
         <Image
           src={image}
@@ -26,7 +40,7 @@ export function EquipmentCard({ name, category, price, location, image, alt }) {
         <button
           type="button"
           aria-label={`Save ${name}`}
-          className="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-[#2a1454]/70 text-white/80 backdrop-blur transition hover:text-[#f472b6]"
+          className="absolute top-2 right-2 z-20 grid size-7 place-items-center rounded-full bg-[#2a1454]/70 text-white/80 backdrop-blur transition hover:text-[#f472b6]"
         >
           <Heart className="size-3.5" />
         </button>
@@ -59,8 +73,8 @@ export function EquipmentCard({ name, category, price, location, image, alt }) {
         </p>
 
         <Link
-          href="#featured"
-          className="mt-auto flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#7c3aed] to-[#6d28d9] py-2.5 text-[12px] font-semibold text-white transition hover:from-[#8b5cf6] hover:to-[#7c3aed]"
+          href={href}
+          className="relative z-20 mt-auto flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#7c3aed] to-[#6d28d9] py-2.5 text-[12px] font-semibold text-white transition hover:from-[#8b5cf6] hover:to-[#7c3aed]"
         >
           View Details
           <ArrowRight className="size-3.5" />

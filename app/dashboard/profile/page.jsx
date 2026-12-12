@@ -1,4 +1,4 @@
-import { ProfileView } from "@/components/dashboard/profile-view"
+import { ProfileView } from "@/components/dashboard/profile/profile-view"
 import { requireDashboardUser, toDashboardUser } from "@/lib/dashboard-session"
 
 export const dynamic = "force-dynamic"

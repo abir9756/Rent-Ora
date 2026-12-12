@@ -1,0 +1,212 @@
+"use client"
+
+import Image from "next/image"
+import Link from "next/link"
+import {
+  CalendarDays,
+  ChevronRight,
+  CircleCheck,
+  Heart,
+  Home,
+  MapPin,
+  Package,
+  Star,
+} from "lucide-react"
+
+import { cn } from "@/lib/utils"
+import { useFavorites } from "@/lib/favorites"
+import {
+  formatPrice,
+  getCategoryMeta,
+  getEquipmentImage,
+  getRating,
+} from "@/components/all-equipment/equipment-utils"
+import { DetailTabs } from "@/components/all-equipment/detail/detail-tabs"
+import { BookingPanel } from "@/components/all-equipment/detail/booking-panel"
+import { OwnerCard } from "@/components/all-equipment/detail/owner-card"
+import { RentalTermsCard } from "@/components/all-equipment/detail/rental-terms-card"
+
+const rentalTypes = ["Daily", "Weekly", "Monthly"]
+
+function InfoRow({ icon: Icon, label, children }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#7c3aed]/15 text-[#c4b5fd]">
+        <Icon className="size-4" />
+      </span>
+      <span className="w-[120px] shrink-0 text-[11.5px] text-white/45">
+        {label}
+      </span>
+      <span className="min-w-0 flex-1 text-[12px] font-medium text-white">
+        {children}
+      </span>
+    </div>
+  )
+}
+
+export function EquipmentDetailView({ equipment }) {
+  const { ready, isFavorite, toggleFavorite } = useFavorites()
+  const saved = ready && isFavorite(equipment._id)
+  const category = getCategoryMeta(equipment.category)
+  const rating = getRating(equipment)
+  const available = Number(equipment.availableQuantity) || 0
+  const isAvailable = available > 0
+  const activeRentalType = rentalTypes.includes(equipment.rentalType)
+    ? equipment.rentalType
+    : "Daily"
+
+  return (
+    <div className="mx-auto w-full max-w-[1500px] px-5 pt-6 pb-12 md:px-8 lg:px-12">
+      <nav className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/40">
+        <Link
+          href="/"
+          aria-label="Home"
+          className="inline-flex items-center transition hover:text-white"
+        >
+          <Home className="size-3.5" />
+        </Link>
+        <ChevronRight className="size-3" />
+        <Link href="/all-equipment" className="transition hover:text-white">
+          All Equipment
+        </Link>
+        <ChevronRight className="size-3" />
+        <span className="max-w-[220px] truncate text-[#c4b5fd]">
+          {equipment.equipmentName}
+        </span>
+      </nav>
+
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="grid gap-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            <div className="rentora-card relative aspect-[4/3] overflow-hidden rounded-2xl">
+              <Image
+                src={getEquipmentImage(equipment)}
+                alt={equipment.equipmentName}
+                fill
+                priority
+                sizes="(min-width: 1024px) 44vw, 100vw"
+                className="object-cover"
+              />
+
+              <button
+                type="button"
+                onClick={() => toggleFavorite(equipment._id)}
+                aria-label={
+                  saved ? "Remove from favorites" : "Add to favorites"
+                }
+                className={cn(
+                  "absolute top-3 right-3 grid size-9 place-items-center rounded-full backdrop-blur transition",
+                  saved
+                    ? "bg-rose-500 text-white"
+                    : "bg-[#171936]/80 text-white/80 hover:text-rose-300"
+                )}
+              >
+                <Heart className={cn("size-[18px]", saved && "fill-current")} />
+              </button>
+            </div>
+
+            <div className="flex min-w-0 flex-col">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-semibold",
+                    isAvailable
+                      ? "bg-emerald-500 text-white"
+                      : "bg-rose-500 text-white"
+                  )}
+                >
+                  <CircleCheck className="size-3.5" />
+                  {isAvailable ? "Available" : "Unavailable"}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => toggleFavorite(equipment._id)}
+                  className={cn(
+                    "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3.5 text-[11px] font-semibold transition",
+                    saved
+                      ? "border-rose-400/50 bg-rose-500/15 text-rose-200"
+                      : "border-purple-500/40 text-[#d8b4fe] hover:bg-purple-500/10 hover:text-white"
+                  )}
+                >
+                  <Heart className={cn("size-3.5", saved && "fill-current")} />
+                  {saved ? "Saved" : "Add to Favorites"}
+                </button>
+              </div>
+
+              <h1 className="mt-3 text-[24px] leading-[1.15] font-bold text-white sm:text-[27px]">
+                {equipment.equipmentName}
+              </h1>
+
+              <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-white/45">
+                <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                <span className="font-semibold text-white">{rating.score}</span>
+                <span>({rating.reviews} reviews)</span>
+              </p>
+
+              <p className="mt-3 text-[27px] leading-none font-bold text-[#c4b5fd]">
+                {formatPrice(equipment.rentalPrice)}
+                <span className="ml-2 text-[12px] font-normal text-white/40">
+                  / day
+                </span>
+              </p>
+
+              <div className="mt-4 flex flex-col gap-3 border-t border-white/10 pt-4">
+                <InfoRow icon={Package} label="Category">
+                  {category.label}
+                </InfoRow>
+
+                <InfoRow icon={CalendarDays} label="Rental Type">
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    {rentalTypes.map((type) => (
+                      <span
+                        key={type}
+                        className={cn(
+                          "rounded-md px-2.5 py-1 text-[10px] font-medium",
+                          type === activeRentalType
+                            ? "bg-[#7c3aed] text-white"
+                            : "bg-white/5 text-white/40"
+                        )}
+                      >
+                        {type}
+                      </span>
+                    ))}
+                  </span>
+                </InfoRow>
+
+                <InfoRow icon={MapPin} label="Location">
+                  {equipment.location || "Bangladesh"}
+                </InfoRow>
+
+                <InfoRow icon={CalendarDays} label="Available Quantity">
+                  {available} Unit{available === 1 ? "" : "s"}
+                </InfoRow>
+              </div>
+
+              {[equipment.brand, equipment.model, equipment.condition].filter(
+                Boolean
+              ).length > 0 ? (
+                <p className="mt-4 text-[10.5px] text-white/35">
+                  {[equipment.brand, equipment.model, equipment.condition]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          <DetailTabs equipment={equipment} />
+
+          <div className="grid gap-4 md:grid-cols-[1.1fr_1fr]">
+            <OwnerCard equipment={equipment} />
+            <RentalTermsCard />
+          </div>
+        </div>
+
+        <aside className="lg:sticky lg:top-[96px]">
+          <BookingPanel equipment={equipment} />
+        </aside>
+      </div>
+    </div>
+  )
+}

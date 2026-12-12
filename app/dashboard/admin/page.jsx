@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 
-import { DashboardOverview } from "@/components/dashboard/dashboard-overview"
+import { AdminDashboard } from "@/components/dashboard/admin/admin-dashboard"
 import { dashboardPath } from "@/lib/dashboard-routes"
 import { requireDashboardUser, toDashboardUser } from "@/lib/dashboard-session"
 
@@ -13,5 +13,5 @@ export default async function AdminDashboardPage() {
     redirect(dashboardPath(user.role))
   }
 
-  return <DashboardOverview user={user} equipment={[]} />
+  return <AdminDashboard user={user} equipment={[]} />
 }

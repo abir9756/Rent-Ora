@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
 import { dashboardPath } from "@/lib/dashboard-routes"
 import { toast } from "@/components/ui/toast"
-import { UserAvatar } from "@/components/dashboard/user-avatar"
+import { UserAvatar } from "@/components/dashboard/shared/user-avatar"
 
 function FieldShell({ icon: Icon, children }) {
   return (

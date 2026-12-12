@@ -9,6 +9,7 @@ import {
   CalendarDays,
   ChevronDown,
   ClipboardList,
+  Heart,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -23,7 +24,7 @@ import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
 import { dashboardPath, roleLabels } from "@/lib/dashboard-routes"
 import { toast } from "@/components/ui/toast"
-import { UserAvatar } from "@/components/dashboard/user-avatar"
+import { UserAvatar } from "@/components/dashboard/shared/user-avatar"
 
 const navItemsByRole = {
   owner: [
@@ -47,8 +48,12 @@ const navItemsByRole = {
       href: "/dashboard/customer",
       icon: LayoutDashboard,
     },
-    { label: "Browse Equipment", href: "/all-equipment", icon: CalendarDays },
     { label: "My Rentals", soon: true, icon: ClipboardList },
+    {
+      label: "Favorites",
+      href: "/dashboard/customer/favorites",
+      icon: Heart,
+    },
     {
       label: "My Profile",
       href: "/dashboard/profile",
@@ -265,6 +270,11 @@ export function DashboardShell({ user, children }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
+  const pageTitles = {
+    "/dashboard/profile": "My Profile",
+    "/dashboard/customer/favorites": "My Favorites",
+  }
+
   const handleSignOut = async () => {
     await authClient.signOut()
     setMenuOpen(false)
@@ -336,9 +346,7 @@ export function DashboardShell({ user, children }) {
               </button>
 
               <span className="hidden text-[12.5px] font-medium text-white/45 sm:block">
-                {pathname === "/dashboard/profile"
-                  ? "My Profile"
-                  : `${roleLabels[user.role]} Dashboard`}
+                {pageTitles[pathname] ?? `${roleLabels[user.role]} Dashboard`}
               </span>
             </div>
 

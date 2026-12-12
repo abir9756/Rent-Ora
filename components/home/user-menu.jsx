@@ -8,7 +8,7 @@ import { ChevronDown, LayoutDashboard, LogOut, UserRound } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
 import { dashboardPath, roleLabels } from "@/lib/dashboard-routes"
-import { UserAvatar } from "@/components/dashboard/user-avatar"
+import { UserAvatar } from "@/components/dashboard/shared/user-avatar"
 
 export function UserMenu({ user }) {
   const router = useRouter()
