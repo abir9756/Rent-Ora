@@ -3,6 +3,7 @@ import { Geist_Mono, Poppins } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
+import Navbar from "@/components/home/navbar"
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -34,6 +35,8 @@ export default function RootLayout({ children }) {
       )}
     >
       <body>
+        <Navbar />
+
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

@@ -1,64 +1,32 @@
 import { EquipmentCard } from "@/components/home/equipment-card"
 import { SectionHeading } from "@/components/home/section-heading"
+import {
+  formatPrice,
+  getCategoryMeta,
+  getEquipmentImage,
+} from "@/components/all-equipment/equipment-utils"
+import { getEquipment } from "@/lib/api/allEquipment"
 
-const equipment = [
-  {
-    name: "Caterpillar 320 Excavator",
-    category: "Construction",
-    price: "৳8,500",
-    location: "Dhaka, BD",
-    image:
-      "https://images.pexels.com/photos/27986721/pexels-photo-27986721.jpeg?auto=compress&cs=tinysrgb&w=800",
-    alt: "Yellow excavator with its arm raised",
-  },
-  {
-    name: "Sony A7 IV Camera",
-    category: "Photography",
-    price: "৳2,000",
-    location: "Dhaka, BD",
-    image:
-      "https://images.pexels.com/photos/90946/pexels-photo-90946.jpeg?auto=compress&cs=tinysrgb&w=800",
-    alt: "Professional camera with a large lens",
-  },
-  {
-    name: "Mercedes-Benz Truck",
-    category: "Transportation",
-    price: "৳6,000",
-    location: "Dhaka, BD",
-    image:
-      "https://images.pexels.com/photos/41158056/pexels-photo-41158056.jpeg?auto=compress&cs=tinysrgb&w=800",
-    alt: "White semi truck parked on a road",
-  },
-  {
-    name: "Massey Ferguson Tractor",
-    category: "Agriculture",
-    price: "৳5,000",
-    location: "Dhaka, BD",
-    image:
-      "https://images.pexels.com/photos/37386688/pexels-photo-37386688.jpeg?auto=compress&cs=tinysrgb&w=800",
-    alt: "Red tractor standing in a green field",
-  },
-  {
-    name: "DJI Mavic 3 Drone",
-    category: "Electronics",
-    price: "৳3,000",
-    location: "Dhaka, BD",
-    image:
-      "https://images.pexels.com/photos/6726590/pexels-photo-6726590.jpeg?auto=compress&cs=tinysrgb&w=800",
-    alt: "White drone flying against a blue sky",
-  },
-  {
-    name: "Honda Generator",
-    category: "Electronics",
-    price: "৳1,500",
-    location: "Dhaka, BD",
-    image:
-      "https://images.pexels.com/photos/5693845/pexels-photo-5693845.jpeg?auto=compress&cs=tinysrgb&w=800",
-    alt: "Portable power generator",
-  },
-]
+export async function FeaturedEquipment() {
+  let equipment = []
 
-export function FeaturedEquipment() {
+  try {
+    const data = await getEquipment("")
+
+    if (Array.isArray(data)) {
+      equipment = data.slice(-6).map((item) => ({
+        name: item.equipmentName,
+        category: getCategoryMeta(item.category).label,
+        price: formatPrice(item.rentalPrice),
+        location: item.location,
+        image: getEquipmentImage(item),
+        alt: item.equipmentName,
+      }))
+    }
+  } catch (error) {
+    console.error("Failed to load featured equipment:", error)
+  }
+
   return (
     <section
       id="featured"
@@ -67,14 +35,20 @@ export function FeaturedEquipment() {
       <SectionHeading
         title="Featured Equipment"
         description="Top-rated equipment available for rent."
-        action={{ label: "View All Equipment", href: "#featured" }}
+        action={{ label: "View All Equipment", href: "/all-equipment" }}
       />
 
-      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {equipment.map((item) => (
-          <EquipmentCard key={item.name} {...item} />
-        ))}
-      </div>
+      {equipment.length > 0 ? (
+        <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          {equipment.map((item) => (
+            <EquipmentCard key={item.name} {...item} />
+          ))}
+        </div>
+      ) : (
+        <div className="rentora-card mt-4 rounded-xl px-5 py-8 text-center text-[12px] text-white/45">
+          Featured equipment is unavailable right now. Please check back soon.
+        </div>
+      )}
     </section>
   )
 }

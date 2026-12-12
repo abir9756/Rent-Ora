@@ -3,7 +3,22 @@
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Search, Menu, X, LayoutDashboard, LogOut } from "lucide-react"
+import {
+  Search,
+  Menu,
+  X,
+  LayoutDashboard,
+  LogOut,
+  UserRound,
+} from "lucide-react"
+import { authClient } from "@/lib/auth-client"
+import { UserMenu } from "@/components/home/user-menu"
+import { UserAvatar } from "@/components/dashboard/user-avatar"
+import {
+  dashboardPath,
+  normalizeRole,
+  roleLabels,
+} from "@/lib/dashboard-routes"
 
 const navItems = [
   { name: "Home", href: "/" },
@@ -13,11 +28,29 @@ const navItems = [
   { name: "Contact", href: "/contact" },
 ]
 
-export default function Navbar({ user = null, onLogout }) {
+export default function Navbar() {
+  const { data: session } = authClient.useSession()
+  const user = session?.user ?? null
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const pathname = usePathname()
 
-  const isActive = (href) => pathname === href
+  const isActive = (href) =>
+    pathname === href ||
+    (href === "/all-equipment" && pathname === "/allEquipment")
+
+  if (
+    pathname === "/signIn" ||
+    pathname === "/signUp" ||
+    pathname.startsWith("/dashboard")
+  ) {
+    return null
+  }
+
+  const role = normalizeRole(user?.role)
+
+  const handleSignOut = async () => {
+    await authClient.signOut()
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-[#080B24]/95 backdrop-blur-xl">
@@ -105,23 +138,7 @@ export default function Navbar({ user = null, onLogout }) {
           </Link>
 
           {user ? (
-            <>
-              <Link
-                href="/dashboard"
-                className="flex items-center gap-2 rounded-full border border-purple-500/50 px-5 py-2 text-sm font-semibold text-white transition hover:bg-purple-600"
-              >
-                <LayoutDashboard size={16} />
-                Dashboard
-              </Link>
-
-              <button
-                onClick={() => onLogout?.()}
-                className="flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-purple-600 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-purple-900/30 transition hover:scale-105 hover:shadow-purple-500/30"
-              >
-                <LogOut size={16} />
-                Logout
-              </button>
-            </>
+            <UserMenu user={{ ...user, role }} />
           ) : (
             <>
               <Link
@@ -185,18 +202,35 @@ export default function Navbar({ user = null, onLogout }) {
             {user ? (
               <>
                 <Link
-                  href="/dashboard"
+                  href={dashboardPath(role)}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-white hover:bg-white/5"
+                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5"
                 >
-                  <LayoutDashboard size={18} />
-                  Dashboard
+                  <UserAvatar name={user.name} image={user.image} size={38} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-white">
+                      {user.name}
+                    </span>
+                    <span className="block text-[10px] text-white/40">
+                      {roleLabels[role]} · View dashboard
+                    </span>
+                  </span>
+                  <LayoutDashboard size={16} className="text-white/50" />
+                </Link>
+
+                <Link
+                  href="/dashboard/profile"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-white/80 hover:bg-white/5"
+                >
+                  <UserRound size={18} />
+                  My Profile
                 </Link>
 
                 <button
-                  onClick={() => {
-                    onLogout?.()
+                  onClick={async () => {
                     setMobileMenuOpen(false)
+                    await handleSignOut()
                   }}
                   className="flex items-center gap-3 rounded-lg px-4 py-3 text-left text-sm text-red-400 hover:bg-red-500/10"
                 >
@@ -207,7 +241,7 @@ export default function Navbar({ user = null, onLogout }) {
             ) : (
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <Link
-                  href="/login"
+                  href="/signIn"
                   onClick={() => setMobileMenuOpen(false)}
                   className="rounded-full border border-purple-500/70 py-3 text-center text-sm font-semibold text-white"
                 >
@@ -215,7 +249,7 @@ export default function Navbar({ user = null, onLogout }) {
                 </Link>
 
                 <Link
-                  href="/register"
+                  href="/signUp"
                   onClick={() => setMobileMenuOpen(false)}
                   className="rounded-full bg-gradient-to-r from-violet-600 to-purple-600 py-3 text-center text-sm font-semibold text-white"
                 >

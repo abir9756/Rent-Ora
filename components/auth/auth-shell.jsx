@@ -19,22 +19,22 @@ const signupFeatures = [
 
 const signinBullets = [
   "Track your rentals",
-  "Manage bookings",
+  "Manage favorites",
   "Update your profile",
-  "Access rental agreements",
+  "Explore more equipment",
 ]
 
 export function AuthShell({ variant, children }) {
   const isSignup = variant === "signup"
 
   return (
-    <main className="relative min-h-svh overflow-hidden bg-[#050318] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_10%,rgba(124,58,237,0.20),transparent_38%),radial-gradient(circle_at_85%_90%,rgba(109,40,217,0.18),transparent_42%)]" />
+    <main className="relative min-h-svh overflow-hidden bg-[#050318] px-3 py-4 text-white sm:px-4 lg:px-6 lg:py-5">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_8%,rgba(124,58,237,0.24),transparent_38%),radial-gradient(circle_at_88%_92%,rgba(109,40,217,0.20),transparent_42%)]" />
 
-      <div className="relative mx-auto grid w-full max-w-[1180px] overflow-hidden rounded-3xl border border-[#8b5cf6]/30 bg-[#0a0620] shadow-[0_0_90px_rgba(109,40,217,0.24)] lg:min-h-[810px] lg:grid-cols-[1fr_1.12fr]">
+      <div className="relative mx-auto grid min-h-[calc(100svh-32px)] w-full max-w-[1180px] overflow-hidden rounded-[24px] border border-[#8b5cf6]/30 bg-[#0a0620] shadow-[0_0_90px_rgba(109,40,217,0.24)] lg:min-h-[calc(100svh-40px)] lg:grid-cols-[1fr_1.06fr]">
         <Showcase variant={variant} />
 
-        <div className="flex flex-col p-4 sm:p-6 lg:p-7">
+        <section className="flex flex-col p-4 sm:p-6 lg:p-7">
           <div className="flex items-center justify-between gap-4">
             <BrandLogo className="lg:hidden" />
 
@@ -50,12 +50,12 @@ export function AuthShell({ variant, children }) {
             </p>
           </div>
 
-          <div className="mt-4 flex flex-1 justify-center lg:mt-3">
-            <div className="w-full max-w-[460px] self-start rounded-2xl border border-[#8b5cf6]/25 bg-[#0c0722]/90 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.38)] backdrop-blur-sm sm:p-6">
+          <div className="flex flex-1 items-center justify-center py-5 lg:py-3">
+            <div className="w-full max-w-[470px] rounded-2xl border border-[#8b5cf6]/25 bg-[#0c0722]/90 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.38)] backdrop-blur-sm sm:p-6">
               {children}
             </div>
           </div>
-        </div>
+        </section>
       </div>
     </main>
   )
@@ -67,15 +67,16 @@ function Showcase({ variant }) {
   return (
     <aside className="relative hidden overflow-hidden border-[#8b5cf6]/20 lg:flex lg:flex-col lg:border-r">
       <Image
-        src="https://images.pexels.com/photos/243757/pexels-photo-243757.jpeg?auto=compress&cs=tinysrgb&w=1200"
-        alt="Camera equipment ready for a night shoot"
+        src="/image/rentora-bg.png"
+        alt="Equipment warehouse lit with purple light"
         fill
-        sizes="(min-width: 1024px) 45vw, 100vw"
-        className="object-cover object-center"
+        priority
+        sizes="(min-width: 1024px) 48vw, 100vw"
+        className="object-cover object-[72%_center]"
       />
-      <div className="absolute inset-0 bg-[#0a0620]/55" />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#0a0620]/95 via-[#160a35]/45 to-[#0a0620]/95" />
-      <div className="absolute inset-0 bg-[#6d28d9]/20 mix-blend-color" />
+      <div className="absolute inset-0 bg-[#0a0620]/50" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#0a0620]/90 via-[#160a35]/30 to-[#0a0620]/92" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#0a0620]/85 via-transparent to-[#0a0620]/45" />
 
       <div className="relative z-10 flex h-full flex-col p-8 xl:p-10">
         <BrandLogo size="lg" />
@@ -95,8 +96,7 @@ function SignupShowcase() {
           Build Your Equipment Rental Journey
         </h2>
         <p className="mt-4 max-w-[320px] text-[13px] leading-5 text-white/70">
-          Rent and access premium equipment for your projects — anytime,
-          anywhere.
+          Create your account and access the best equipment rental marketplace.
         </p>
       </div>
 
@@ -123,28 +123,34 @@ function SignupShowcase() {
 
 function SigninShowcase() {
   return (
-    <div className="mt-20 max-w-[340px]">
-      <span className="grid size-11 place-items-center rounded-xl bg-[#7c3aed]/20 text-[#c084fc] ring-1 ring-[#a855f7]/25">
-        <Rocket className="size-5" />
-      </span>
+    <>
+      <div className="mt-20 max-w-[350px]">
+        <span className="grid size-11 place-items-center rounded-xl bg-[#7c3aed]/20 text-[#c084fc] ring-1 ring-[#a855f7]/25">
+          <Rocket className="size-5" />
+        </span>
 
-      <h2 className="mt-5 text-[38px] leading-[1.06] font-bold tracking-tight text-white xl:text-[42px]">
-        Welcome Back!
-      </h2>
-      <p className="mt-3 max-w-[300px] text-[13px] leading-5 text-white/70">
-        Sign in to access your account and manage your rentals.
+        <h2 className="mt-5 text-[38px] leading-[1.06] font-bold tracking-tight text-white xl:text-[42px]">
+          Welcome Back!
+        </h2>
+        <p className="mt-3 max-w-[300px] text-[13px] leading-5 text-white/70">
+          Sign in to access your account and manage your rentals.
+        </p>
+
+        <ul className="mt-8 space-y-4">
+          {signinBullets.map((bullet) => (
+            <li key={bullet} className="flex items-center gap-3">
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#8b5cf6] to-[#6d28d9] text-white">
+                <Check className="size-3.5" />
+              </span>
+              <span className="text-[13px] text-white/80">{bullet}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <p className="mt-auto pt-10 text-[11px] text-white/40">
+        Your trusted equipment rental marketplace.
       </p>
-
-      <ul className="mt-8 space-y-4">
-        {signinBullets.map((bullet) => (
-          <li key={bullet} className="flex items-center gap-3">
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#8b5cf6] to-[#6d28d9] text-white">
-              <Check className="size-3.5" />
-            </span>
-            <span className="text-[13px] text-white/80">{bullet}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    </>
   )
 }

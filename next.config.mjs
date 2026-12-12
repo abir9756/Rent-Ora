@@ -1,11 +1,11 @@
+import { remoteImageHosts } from "./lib/remote-images.js"
+
 const nextConfig = {
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "images.pexels.com",
-      },
-    ],
+    remotePatterns: remoteImageHosts.map((hostname) => ({
+      protocol: "https",
+      hostname,
+    })),
   },
 }
 
