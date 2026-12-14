@@ -22,10 +22,12 @@ import {
 import { cn } from "@/lib/utils"
 import { toast } from "@/components/ui/toast"
 import { useFavorites } from "@/lib/favorites"
+import { EquipmentImage } from "@/components/all-equipment/equipment-image"
 import {
   formatPrice,
   getCategoryMeta,
   getEquipmentImage,
+  getFallbackEquipmentImage,
 } from "@/components/all-equipment/equipment-utils"
 
 const PAGE_SIZE = 4
@@ -69,8 +71,9 @@ function FavoriteCard({ item, onRemove }) {
     <article className="rentora-card flex flex-col overflow-hidden rounded-2xl">
       <div className="relative aspect-[16/7] shrink-0 overflow-hidden bg-[#12142e]">
         <Link href={href} aria-label={`View ${item.equipmentName}`}>
-          <Image
+          <EquipmentImage
             src={getEquipmentImage(item)}
+            fallbackSrc={getFallbackEquipmentImage(item.category)}
             alt={item.equipmentName}
             fill
             sizes="(min-width: 1280px) 40vw, (min-width: 640px) 50vw, 100vw"

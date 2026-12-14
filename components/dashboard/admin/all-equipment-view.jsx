@@ -1,14 +1,15 @@
 "use client"
 
-import Image from "next/image"
 import { ChevronDown, MoreVertical, SlidersHorizontal } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { AdminPagination } from "@/components/dashboard/admin/admin-pagination"
+import { EquipmentImage } from "@/components/all-equipment/equipment-image"
 import {
   formatPrice,
   getCategoryMeta,
   getEquipmentImage,
+  getFallbackEquipmentImage,
 } from "@/components/all-equipment/equipment-utils"
 
 const equipment = [
@@ -124,8 +125,9 @@ export function AllEquipmentView() {
 
                     <td className="px-4 py-3.5">
                       <span className="relative block h-11 w-14 overflow-hidden rounded-lg bg-[#12142e]">
-                        <Image
+                        <EquipmentImage
                           src={getEquipmentImage(item)}
+                          fallbackSrc={getFallbackEquipmentImage(item.category)}
                           alt={item.equipmentName}
                           fill
                           sizes="56px"

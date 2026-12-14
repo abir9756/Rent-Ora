@@ -1,8 +1,5 @@
 import { remoteImageHosts } from "@/lib/remote-images"
 
-// Only hosts listed in next.config.mjs may be rendered, otherwise next/image
-// throws at render time. Placeholder hosts are not on that list, so cards fall
-// back to real category photos.
 const allowedImageHosts = new Set(remoteImageHosts)
 
 const fallbackImages = {
@@ -41,47 +38,38 @@ const categoryMeta = {
   },
 }
 
-export function isRemoteImageAllowed(image) {
-  if (typeof image !== "string" || image.trim() === "") {
-    return false
+export function getFallbackEquipmentImage(category) {
+  return fallbackImages[category] ?? fallbackImages["Construction Equipment"]
+}
+
+export function getEquipmentImage(item) {
+  const image =
+    typeof item?.equipmentImage === "string" ? item.equipmentImage.trim() : ""
+
+  // Always prefer the image stored by the owner / returned by the API.
+  return image || getFallbackEquipmentImage(item?.category)
+}
+
+export function shouldUnoptimizeEquipmentImage(src) {
+  if (typeof src !== "string" || src.trim() === "") {
+    return true
+  }
+
+  if (src.startsWith("data:") || src.startsWith("blob:")) {
+    return true
   }
 
   let parsed
 
   try {
-    parsed = new URL(image)
+    parsed = new URL(src)
   } catch {
-    return false
+    return true
   }
 
-  return (
-    parsed.protocol === "https:" &&
-    allowedImageHosts.has(parsed.hostname) &&
-    !parsed.pathname.includes("your-")
-  )
-}
-
-export function getEquipmentImage(item) {
-  const name = (item?.equipmentName ?? "").toLowerCase()
-  const image = item?.equipmentImage ?? ""
-
-  // Specific equipment images
-  if (name.includes("drone")) {
-    return "https://images.pexels.com/photos/6726590/pexels-photo-6726590.jpeg?auto=compress&cs=tinysrgb&w=900"
-  }
-
-  if (name.includes("generator")) {
-    return "https://images.pexels.com/photos/5693845/pexels-photo-5693845.jpeg?auto=compress&cs=tinysrgb&w=900"
-  }
-
-  if (isRemoteImageAllowed(image)) {
-    return image
-  }
-
-  // Category fallback keeps cards usable when the API only stores placeholders.
-  return (
-    fallbackImages[item?.category] ?? fallbackImages["Construction Equipment"]
-  )
+  // next/image can only optimize the configured hosts, so anything else is
+  // served as-is by the browser.
+  return parsed.protocol !== "https:" || !allowedImageHosts.has(parsed.hostname)
 }
 
 export function getCategoryMeta(category) {

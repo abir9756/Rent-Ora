@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import Image from "next/image"
 import Link from "next/link"
 import {
   ArrowUpDown,
@@ -17,10 +16,12 @@ import { cn } from "@/lib/utils"
 import { toast } from "@/components/ui/toast"
 import { DashboardPagination } from "@/components/dashboard/shared/dashboard-pagination"
 import { UpdateEquipmentDialog } from "@/components/dashboard/owner/update-equipment-dialog"
+import { EquipmentImage } from "@/components/all-equipment/equipment-image"
 import {
   formatPrice,
   getCategoryMeta,
   getEquipmentImage,
+  getFallbackEquipmentImage,
 } from "@/components/all-equipment/equipment-utils"
 import { getEquipmentByEmail } from "@/lib/api/allEquipment"
 import { authClient } from "@/lib/auth-client"
@@ -292,8 +293,11 @@ export function MyEquipmentView() {
                         {/* Image */}
                         <td className="px-4 py-3.5">
                           <span className="relative block h-11 w-16 overflow-hidden rounded-lg bg-[#12142e]">
-                            <Image
+                            <EquipmentImage
                               src={getEquipmentImage(item)}
+                              fallbackSrc={getFallbackEquipmentImage(
+                                item.category
+                              )}
                               alt={item.equipmentName || "Equipment"}
                               fill
                               sizes="64px"

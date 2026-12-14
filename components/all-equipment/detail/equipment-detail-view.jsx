@@ -1,6 +1,5 @@
 "use client"
 
-import Image from "next/image"
 import Link from "next/link"
 import {
   CalendarDays,
@@ -15,10 +14,12 @@ import {
 
 import { cn } from "@/lib/utils"
 import { useFavorites } from "@/lib/favorites"
+import { EquipmentImage } from "@/components/all-equipment/equipment-image"
 import {
   formatPrice,
   getCategoryMeta,
   getEquipmentImage,
+  getFallbackEquipmentImage,
   getRating,
 } from "@/components/all-equipment/equipment-utils"
 import { DetailTabs } from "@/components/all-equipment/detail/detail-tabs"
@@ -79,8 +80,9 @@ export function EquipmentDetailView({ equipment }) {
         <div className="flex min-w-0 flex-col gap-4">
           <div className="grid gap-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <div className="rentora-card relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
+              <EquipmentImage
                 src={getEquipmentImage(equipment)}
+                fallbackSrc={getFallbackEquipmentImage(equipment.category)}
                 alt={equipment.equipmentName}
                 fill
                 priority

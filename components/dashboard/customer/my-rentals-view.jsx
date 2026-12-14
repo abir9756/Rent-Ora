@@ -13,9 +13,11 @@ import {
 
 import { cn } from "@/lib/utils"
 import { DashboardPagination } from "@/components/dashboard/shared/dashboard-pagination"
+import { EquipmentImage } from "@/components/all-equipment/equipment-image"
 import {
   formatPrice,
   getEquipmentImage,
+  getFallbackEquipmentImage,
 } from "@/components/all-equipment/equipment-utils"
 
 const sampleRentals = [
@@ -215,8 +217,11 @@ export function MyRentalsView({ rentals = sampleRentals }) {
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-3">
                         <span className="relative block h-12 w-[68px] shrink-0 overflow-hidden rounded-lg bg-[#12142e]">
-                          <Image
+                          <EquipmentImage
                             src={getEquipmentImage(rental)}
+                            fallbackSrc={getFallbackEquipmentImage(
+                              rental.category
+                            )}
                             alt={rental.equipmentName}
                             fill
                             sizes="68px"

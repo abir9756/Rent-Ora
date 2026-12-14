@@ -1,14 +1,15 @@
 "use client"
 
-import Image from "next/image"
 import { Download, Eye } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { AdminPagination } from "@/components/dashboard/admin/admin-pagination"
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar"
+import { EquipmentImage } from "@/components/all-equipment/equipment-image"
 import {
   formatPrice,
   getEquipmentImage,
+  getFallbackEquipmentImage,
 } from "@/components/all-equipment/equipment-utils"
 
 const rentals = [
@@ -190,8 +191,11 @@ export function AllRentalsView() {
 
                   <td className="px-4 py-3.5">
                     <span className="relative block h-10 w-14 overflow-hidden rounded-lg bg-[#12142e]">
-                      <Image
+                      <EquipmentImage
                         src={getEquipmentImage(rental.equipment)}
+                        fallbackSrc={getFallbackEquipmentImage(
+                          rental.equipment.category
+                        )}
                         alt={rental.equipment.equipmentName}
                         fill
                         sizes="56px"

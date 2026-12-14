@@ -1,8 +1,8 @@
-import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight, Heart, MapPin } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { EquipmentImage } from "@/components/all-equipment/equipment-image"
 
 const categoryStyles = {
   Construction: "bg-amber-400/15 text-amber-300",
@@ -18,6 +18,7 @@ export function EquipmentCard({
   price,
   location,
   image,
+  fallbackSrc,
   alt,
   href = "#featured",
 }) {
@@ -30,8 +31,9 @@ export function EquipmentCard({
       />
 
       <div className="relative aspect-[3/2] overflow-hidden">
-        <Image
+        <EquipmentImage
           src={image}
+          fallbackSrc={fallbackSrc}
           alt={alt}
           fill
           sizes="(min-width: 1280px) 17vw, (min-width: 768px) 33vw, 50vw"

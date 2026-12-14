@@ -4,6 +4,7 @@ import {
   formatPrice,
   getCategoryMeta,
   getEquipmentImage,
+  getFallbackEquipmentImage,
 } from "@/components/all-equipment/equipment-utils"
 import { getEquipment } from "@/lib/api/allEquipment"
 
@@ -20,6 +21,7 @@ export async function FeaturedEquipment() {
         price: formatPrice(item.rentalPrice),
         location: item.location,
         image: getEquipmentImage(item),
+        fallbackSrc: getFallbackEquipmentImage(item.category),
         alt: item.equipmentName,
         href: `/all-equipment/${item._id}`,
       }))

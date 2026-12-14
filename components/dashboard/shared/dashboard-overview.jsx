@@ -7,8 +7,10 @@ import { ArrowRight } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { toast } from "@/components/ui/toast"
 import { roleLabels } from "@/lib/dashboard-routes"
+import { EquipmentImage } from "@/components/all-equipment/equipment-image"
 import {
   getEquipmentImage,
+  getFallbackEquipmentImage,
   getStatusMeta,
 } from "@/components/all-equipment/equipment-utils"
 
@@ -173,8 +175,9 @@ export function DashboardOverview({
                     className="flex items-center gap-3 border-t border-white/5 py-2.5 first:border-t-0 first:pt-0"
                   >
                     <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-md bg-[#12142e]">
-                      <Image
+                      <EquipmentImage
                         src={getEquipmentImage(item)}
+                        fallbackSrc={getFallbackEquipmentImage(item.category)}
                         alt={item.equipmentName ?? "Equipment"}
                         fill
                         sizes="56px"

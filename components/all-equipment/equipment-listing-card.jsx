@@ -1,15 +1,16 @@
 "use client"
 
-import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight, Heart, MapPin, Star } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { useFavorites } from "@/lib/favorites"
+import { EquipmentImage } from "@/components/all-equipment/equipment-image"
 import {
   formatPrice,
   getCategoryMeta,
   getEquipmentImage,
+  getFallbackEquipmentImage,
   getRating,
   getStatusMeta,
 } from "@/components/all-equipment/equipment-utils"
@@ -45,8 +46,9 @@ export function EquipmentListingCard({ item, view = "grid" }) {
             : "aspect-[16/10]"
         )}
       >
-        <Image
+        <EquipmentImage
           src={image}
+          fallbackSrc={getFallbackEquipmentImage(item.category)}
           alt={item.equipmentName}
           fill
           sizes={
