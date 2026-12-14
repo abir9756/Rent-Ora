@@ -1,6 +1,6 @@
 "use client"
 
-import {  useRef, useState } from "react"
+import { useState } from "react"
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -8,9 +8,7 @@ import {
   ArrowRight,
   ChevronDown,
   ChevronRight,
-
   PlusCircle,
-  X,
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -97,12 +95,8 @@ function SelectField({ id, value, onChange, placeholder, options }) {
 }
 
 export function AddEquipmentView({ user }) {
- console.log(user)
   const router = useRouter()
-  const fileRef = useRef(null)
   const [form, setForm] = useState(initialForm)
-
-
 
   const update = (key) => (event) =>
     setForm((value) => ({ ...value, [key]: event.target.value }))

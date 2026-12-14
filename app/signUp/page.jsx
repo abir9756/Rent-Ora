@@ -54,7 +54,7 @@ export default function Register() {
     const formData = new FormData(e.target)
     const user = Object.fromEntries(formData.entries())
 
-    const { data, error } = await authClient.signUp.email({
+    const { error } = await authClient.signUp.email({
       name: user.name,
       email: user.email,
       password: user.password,
@@ -73,18 +73,15 @@ export default function Register() {
       router.push("/")
     }
 
-    console.log(data)
-    console.log(user)
     if (error) {
-      console.log(error)
+      console.error(error)
     }
   }
 
   const handleGoogleSignUp = async () => {
-    const socialGoogleData = await authClient.signIn.social({
+    await authClient.signIn.social({
       provider: "google",
     })
-    console.log(socialGoogleData)
   }
 
   return (

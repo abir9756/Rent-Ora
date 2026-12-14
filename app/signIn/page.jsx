@@ -39,8 +39,7 @@ export default function Login() {
       email: user.email,
       password: user.password,
     })
-    console.log(data)
-    console.log(user)
+
     if (data) {
       toast.add({
         title: " Login Successfully ",
@@ -51,15 +50,14 @@ export default function Login() {
       redirect("/")
     }
     if (error) {
-      console.log(error)
+      console.error(error)
     }
   }
 
   const handleGoogleSignUp = async () => {
-    const socialGoogleData = await authClient.signIn.social({
+    await authClient.signIn.social({
       provider: "google",
     })
-    console.log(socialGoogleData)
   }
 
   return (

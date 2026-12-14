@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect, useState } from "react"
@@ -17,6 +16,7 @@ import {
 import { cn } from "@/lib/utils"
 import { toast } from "@/components/ui/toast"
 import { DashboardPagination } from "@/components/dashboard/shared/dashboard-pagination"
+import { UpdateEquipmentDialog } from "@/components/dashboard/owner/update-equipment-dialog"
 import {
   formatPrice,
   getCategoryMeta,
@@ -24,7 +24,6 @@ import {
 } from "@/components/all-equipment/equipment-utils"
 import { getEquipmentByEmail } from "@/lib/api/allEquipment"
 import { authClient } from "@/lib/auth-client"
-
 
 function getListingStatus(status) {
   const normalized = (status ?? "").toLowerCase()
@@ -39,18 +38,15 @@ function getListingStatus(status) {
   if (normalized === "rejected") {
     return {
       label: "Rejected",
-      className:
-        "border border-rose-400/50 bg-rose-500/10 text-rose-300",
+      className: "border border-rose-400/50 bg-rose-500/10 text-rose-300",
     }
   }
 
   return {
     label: status || "Pending",
-    className:
-      "border border-amber-400/50 bg-amber-400/10 text-amber-300",
+    className: "border border-amber-400/50 bg-amber-400/10 text-amber-300",
   }
 }
-
 
 function ActionButton({ icon: Icon, label, className, onClick }) {
   return (
@@ -68,18 +64,19 @@ function ActionButton({ icon: Icon, label, className, onClick }) {
   )
 }
 
-
 export function MyEquipmentView() {
   // Authentication
-  const {
-    data: session,
-    isPending: sessionLoading,
-  } = authClient.useSession()
+  const { data: session, isPending: sessionLoading } = authClient.useSession()
 
   // Equipment state
   const [equipment, setEquipment] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+
+  // Update dialog state
+  const [updateOpen, setUpdateOpen] = useState(false)
+  const [updateKey, setUpdateKey] = useState(0)
+  const [selectedEquipment, setSelectedEquipment] = useState(null)
 
   const email = session?.user?.email
 
@@ -87,22 +84,22 @@ export function MyEquipmentView() {
   useEffect(() => {
     if (sessionLoading) return
 
-    if (!email) {
-      setEquipment([])
-      setLoading(false)
-      return
-    }
-
     let isMounted = true
 
     const fetchEquipment = async () => {
+      if (!email) {
+        if (isMounted) {
+          setEquipment([])
+          setLoading(false)
+        }
+        return
+      }
+
       try {
         setLoading(true)
         setError("")
 
         const result = await getEquipmentByEmail(email)
-
-        console.log("Equipment API response:", result)
 
         // Support common API response structures
         let equipmentList = []
@@ -116,9 +113,7 @@ export function MyEquipmentView() {
         } else if (Array.isArray(result?.data?.equipment)) {
           equipmentList = result.data.equipment
         } else {
-          throw new Error(
-            "Invalid API response. Expected an equipment array."
-          )
+          throw new Error("Invalid API response. Expected an equipment array.")
         }
 
         if (isMounted) {
@@ -145,7 +140,6 @@ export function MyEquipmentView() {
     }
   }, [email, sessionLoading])
 
-
   // Actions
   const handleAction = (label, item) => {
     toast.add({
@@ -154,6 +148,11 @@ export function MyEquipmentView() {
     })
   }
 
+  const handleUpdate = (item) => {
+    setSelectedEquipment(item)
+    setUpdateKey((key) => key + 1)
+    setUpdateOpen(true)
+  }
 
   // Loading state
   if (sessionLoading || loading) {
@@ -167,11 +166,9 @@ export function MyEquipmentView() {
     )
   }
 
-
   // Main UI
   return (
     <div className="flex flex-col gap-4 pb-6">
-
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-[10.5px] text-white/35">
         <Link
@@ -183,11 +180,8 @@ export function MyEquipmentView() {
 
         <ChevronRight className="size-3" />
 
-        <span className="text-[#c4b5fd]">
-          My Equipment
-        </span>
+        <span className="text-[#c4b5fd]">My Equipment</span>
       </nav>
-
 
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -210,19 +204,15 @@ export function MyEquipmentView() {
         </Link>
       </div>
 
-
       {/* Equipment Table */}
       <section className="overflow-hidden rounded-2xl border border-purple-500/20 bg-[#0b0925]">
-
         {error ? (
           <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 p-6 text-center">
             <p className="text-sm font-semibold text-rose-400">
               Failed to load equipment
             </p>
 
-            <p className="max-w-md text-xs text-white/45">
-              {error}
-            </p>
+            <p className="max-w-md text-xs text-white/45">{error}</p>
 
             <button
               type="button"
@@ -234,7 +224,6 @@ export function MyEquipmentView() {
             </button>
           </div>
         ) : equipment.length === 0 ? (
-
           // Empty state
           <div className="flex min-h-[280px] flex-col items-center justify-center p-6 text-center">
             <div className="mb-4 flex size-14 items-center justify-center rounded-2xl border border-purple-500/20 bg-purple-500/10">
@@ -246,7 +235,8 @@ export function MyEquipmentView() {
             </h3>
 
             <p className="mt-2 max-w-sm text-xs leading-relaxed text-white/45">
-              You haven't added any equipment yet. Start listing your equipment to manage your rentals.
+              You haven&apos;t added any equipment yet. Start listing your
+              equipment to manage your rentals.
             </p>
 
             <Link
@@ -257,19 +247,13 @@ export function MyEquipmentView() {
               Add Your First Equipment
             </Link>
           </div>
-
         ) : (
-
           <>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[820px] border-collapse text-left">
-
                 <thead>
                   <tr className="border-b border-white/5 text-[10.5px] font-medium text-white/40">
-
-                    <th className="px-4 py-3.5 font-medium">
-                      Image
-                    </th>
+                    <th className="px-4 py-3.5 font-medium">Image</th>
 
                     <th className="px-4 py-3.5 font-medium">
                       <span className="inline-flex items-center gap-1">
@@ -278,17 +262,11 @@ export function MyEquipmentView() {
                       </span>
                     </th>
 
-                    <th className="px-4 py-3.5 font-medium">
-                      Category
-                    </th>
+                    <th className="px-4 py-3.5 font-medium">Category</th>
 
-                    <th className="px-4 py-3.5 font-medium">
-                      Rental Price
-                    </th>
+                    <th className="px-4 py-3.5 font-medium">Rental Price</th>
 
-                    <th className="px-4 py-3.5 font-medium">
-                      Available Qty
-                    </th>
+                    <th className="px-4 py-3.5 font-medium">Available Qty</th>
 
                     <th className="px-4 py-3.5 font-medium">
                       <span className="inline-flex items-center gap-1">
@@ -297,13 +275,9 @@ export function MyEquipmentView() {
                       </span>
                     </th>
 
-                    <th className="px-4 py-3.5 font-medium">
-                      Actions
-                    </th>
-
+                    <th className="px-4 py-3.5 font-medium">Actions</th>
                   </tr>
                 </thead>
-
 
                 <tbody>
                   {equipment.map((item) => {
@@ -315,7 +289,6 @@ export function MyEquipmentView() {
                         key={item._id ?? item.equipmentName}
                         className="border-b border-white/5 last:border-b-0"
                       >
-
                         {/* Image */}
                         <td className="px-4 py-3.5">
                           <span className="relative block h-11 w-16 overflow-hidden rounded-lg bg-[#12142e]">
@@ -329,14 +302,12 @@ export function MyEquipmentView() {
                           </span>
                         </td>
 
-
                         {/* Name */}
                         <td className="px-4 py-3.5">
                           <span className="block text-[12px] font-semibold text-white">
                             {item.equipmentName}
                           </span>
                         </td>
-
 
                         {/* Category */}
                         <td className="px-4 py-3.5">
@@ -350,7 +321,6 @@ export function MyEquipmentView() {
                           </span>
                         </td>
 
-
                         {/* Price */}
                         <td className="px-4 py-3.5 text-[11.5px] font-medium text-white/80">
                           {formatPrice(item.rentalPrice)}
@@ -360,12 +330,10 @@ export function MyEquipmentView() {
                           </span>
                         </td>
 
-
                         {/* Quantity */}
                         <td className="px-4 py-3.5 text-[11.5px] text-white/70">
                           {item.availableQuantity}
                         </td>
-
 
                         {/* Status */}
                         <td className="px-4 py-3.5">
@@ -379,11 +347,9 @@ export function MyEquipmentView() {
                           </span>
                         </td>
 
-
                         {/* Actions */}
                         <td className="px-4 py-3.5">
                           <div className="flex items-center gap-1.5">
-
                             <ActionButton
                               icon={Eye}
                               label="View"
@@ -394,7 +360,7 @@ export function MyEquipmentView() {
                             <ActionButton
                               icon={Pencil}
                               label="Update"
-                              onClick={() => handleAction("Update", item)}
+                              onClick={() => handleUpdate(item)}
                               className="bg-sky-500/15 text-sky-300 hover:bg-sky-500/25"
                             />
 
@@ -404,18 +370,14 @@ export function MyEquipmentView() {
                               onClick={() => handleAction("Delete", item)}
                               className="bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
                             />
-
                           </div>
                         </td>
-
                       </tr>
                     )
                   })}
                 </tbody>
-
               </table>
             </div>
-
 
             {/* Pagination */}
             <DashboardPagination
@@ -425,8 +387,14 @@ export function MyEquipmentView() {
             />
           </>
         )}
-
       </section>
+
+      <UpdateEquipmentDialog
+        key={updateKey}
+        open={updateOpen}
+        onOpenChange={setUpdateOpen}
+        equipment={selectedEquipment}
+      />
     </div>
   )
 }
