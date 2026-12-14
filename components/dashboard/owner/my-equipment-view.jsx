@@ -1,5 +1,7 @@
+
 "use client"
 
+import { useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import {
@@ -9,6 +11,7 @@ import {
   Pencil,
   Plus,
   Trash2,
+  RefreshCw,
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -19,33 +22,9 @@ import {
   getCategoryMeta,
   getEquipmentImage,
 } from "@/components/all-equipment/equipment-utils"
+import { getEquipmentByEmail } from "@/lib/api/allEquipment"
+import { authClient } from "@/lib/auth-client"
 
-const sampleEquipment = [
-  {
-    _id: "demo-excavator",
-    equipmentName: "Caterpillar 320 Excavator",
-    category: "Construction Equipment",
-    rentalPrice: 8500,
-    availableQuantity: 5,
-    status: "Pending",
-  },
-  {
-    _id: "demo-truck",
-    equipmentName: "Mercedes Benz Truck",
-    category: "Vehicles & Transportation",
-    rentalPrice: 6000,
-    availableQuantity: 3,
-    status: "Approved",
-  },
-  {
-    _id: "demo-generator",
-    equipmentName: "Honda Generator",
-    category: "Electronics",
-    rentalPrice: 1500,
-    availableQuantity: 10,
-    status: "Pending",
-  },
-]
 
 function getListingStatus(status) {
   const normalized = (status ?? "").toLowerCase()
@@ -60,15 +39,18 @@ function getListingStatus(status) {
   if (normalized === "rejected") {
     return {
       label: "Rejected",
-      className: "border border-rose-400/50 bg-rose-500/10 text-rose-300",
+      className:
+        "border border-rose-400/50 bg-rose-500/10 text-rose-300",
     }
   }
 
   return {
     label: status || "Pending",
-    className: "border border-amber-400/50 bg-amber-400/10 text-amber-300",
+    className:
+      "border border-amber-400/50 bg-amber-400/10 text-amber-300",
   }
 }
+
 
 function ActionButton({ icon: Icon, label, className, onClick }) {
   return (
@@ -86,7 +68,85 @@ function ActionButton({ icon: Icon, label, className, onClick }) {
   )
 }
 
-export function MyEquipmentView({ equipment = sampleEquipment }) {
+
+export function MyEquipmentView() {
+  // Authentication
+  const {
+    data: session,
+    isPending: sessionLoading,
+  } = authClient.useSession()
+
+  // Equipment state
+  const [equipment, setEquipment] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+
+  const email = session?.user?.email
+
+  // Fetch equipment after session is available
+  useEffect(() => {
+    if (sessionLoading) return
+
+    if (!email) {
+      setEquipment([])
+      setLoading(false)
+      return
+    }
+
+    let isMounted = true
+
+    const fetchEquipment = async () => {
+      try {
+        setLoading(true)
+        setError("")
+
+        const result = await getEquipmentByEmail(email)
+
+        console.log("Equipment API response:", result)
+
+        // Support common API response structures
+        let equipmentList = []
+
+        if (Array.isArray(result)) {
+          equipmentList = result
+        } else if (Array.isArray(result?.equipment)) {
+          equipmentList = result.equipment
+        } else if (Array.isArray(result?.data)) {
+          equipmentList = result.data
+        } else if (Array.isArray(result?.data?.equipment)) {
+          equipmentList = result.data.equipment
+        } else {
+          throw new Error(
+            "Invalid API response. Expected an equipment array."
+          )
+        }
+
+        if (isMounted) {
+          setEquipment(equipmentList)
+        }
+      } catch (err) {
+        console.error("Equipment fetching error:", err)
+
+        if (isMounted) {
+          setError(err.message || "Failed to load equipment.")
+          setEquipment([])
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false)
+        }
+      }
+    }
+
+    fetchEquipment()
+
+    return () => {
+      isMounted = false
+    }
+  }, [email, sessionLoading])
+
+
+  // Actions
   const handleAction = (label, item) => {
     toast.add({
       title: `${label} is not connected yet`,
@@ -94,8 +154,25 @@ export function MyEquipmentView({ equipment = sampleEquipment }) {
     })
   }
 
+
+  // Loading state
+  if (sessionLoading || loading) {
+    return (
+      <div className="flex min-h-[300px] items-center justify-center">
+        <div className="flex items-center gap-3 text-sm text-white/50">
+          <RefreshCw className="size-5 animate-spin text-purple-400" />
+          Loading your equipment...
+        </div>
+      </div>
+    )
+  }
+
+
+  // Main UI
   return (
     <div className="flex flex-col gap-4 pb-6">
+
+      {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-[10.5px] text-white/35">
         <Link
           href="/dashboard/owner"
@@ -103,15 +180,22 @@ export function MyEquipmentView({ equipment = sampleEquipment }) {
         >
           Dashboard
         </Link>
+
         <ChevronRight className="size-3" />
-        <span className="text-[#c4b5fd]">My Equipment</span>
+
+        <span className="text-[#c4b5fd]">
+          My Equipment
+        </span>
       </nav>
 
+
+      {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-[24px] leading-tight font-bold text-white sm:text-[26px]">
             My Equipment
           </h1>
+
           <p className="mt-1 text-[11.5px] text-white/45">
             Manage your added equipment.
           </p>
@@ -126,126 +210,222 @@ export function MyEquipmentView({ equipment = sampleEquipment }) {
         </Link>
       </div>
 
+
+      {/* Equipment Table */}
       <section className="overflow-hidden rounded-2xl border border-purple-500/20 bg-[#0b0925]">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] border-collapse text-left">
-            <thead>
-              <tr className="border-b border-white/5 text-[10.5px] font-medium text-white/40">
-                <th className="px-4 py-3.5 font-medium">Image</th>
-                <th className="px-4 py-3.5 font-medium">
-                  <span className="inline-flex items-center gap-1">
-                    Name
-                    <ArrowUpDown className="size-3 text-white/30" />
-                  </span>
-                </th>
-                <th className="px-4 py-3.5 font-medium">Category</th>
-                <th className="px-4 py-3.5 font-medium">Rental Price</th>
-                <th className="px-4 py-3.5 font-medium">Available Qty</th>
-                <th className="px-4 py-3.5 font-medium">
-                  <span className="inline-flex items-center gap-1">
-                    Status
-                    <ArrowUpDown className="size-3 text-white/30" />
-                  </span>
-                </th>
-                <th className="px-4 py-3.5 font-medium">Actions</th>
-              </tr>
-            </thead>
 
-            <tbody>
-              {equipment.map((item) => {
-                const category = getCategoryMeta(item.category)
-                const status = getListingStatus(item.status)
+        {error ? (
+          <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 p-6 text-center">
+            <p className="text-sm font-semibold text-rose-400">
+              Failed to load equipment
+            </p>
 
-                return (
-                  <tr
-                    key={item._id ?? item.equipmentName}
-                    className="border-b border-white/5 last:border-b-0"
-                  >
-                    <td className="px-4 py-3.5">
-                      <span className="relative block h-11 w-16 overflow-hidden rounded-lg bg-[#12142e]">
-                        <Image
-                          src={getEquipmentImage(item)}
-                          alt={item.equipmentName}
-                          fill
-                          sizes="64px"
-                          className="object-cover"
-                        />
+            <p className="max-w-md text-xs text-white/45">
+              {error}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-2 inline-flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-purple-500"
+            >
+              <RefreshCw className="size-3" />
+              Try Again
+            </button>
+          </div>
+        ) : equipment.length === 0 ? (
+
+          // Empty state
+          <div className="flex min-h-[280px] flex-col items-center justify-center p-6 text-center">
+            <div className="mb-4 flex size-14 items-center justify-center rounded-2xl border border-purple-500/20 bg-purple-500/10">
+              <Plus className="size-6 text-purple-400" />
+            </div>
+
+            <h3 className="text-base font-semibold text-white">
+              No equipment found
+            </h3>
+
+            <p className="mt-2 max-w-sm text-xs leading-relaxed text-white/45">
+              You haven't added any equipment yet. Start listing your equipment to manage your rentals.
+            </p>
+
+            <Link
+              href="/dashboard/owner/new"
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-purple-500"
+            >
+              <Plus className="size-4" />
+              Add Your First Equipment
+            </Link>
+          </div>
+
+        ) : (
+
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] border-collapse text-left">
+
+                <thead>
+                  <tr className="border-b border-white/5 text-[10.5px] font-medium text-white/40">
+
+                    <th className="px-4 py-3.5 font-medium">
+                      Image
+                    </th>
+
+                    <th className="px-4 py-3.5 font-medium">
+                      <span className="inline-flex items-center gap-1">
+                        Name
+                        <ArrowUpDown className="size-3 text-white/30" />
                       </span>
-                    </td>
+                    </th>
 
-                    <td className="px-4 py-3.5">
-                      <span className="block text-[12px] font-semibold text-white">
-                        {item.equipmentName}
+                    <th className="px-4 py-3.5 font-medium">
+                      Category
+                    </th>
+
+                    <th className="px-4 py-3.5 font-medium">
+                      Rental Price
+                    </th>
+
+                    <th className="px-4 py-3.5 font-medium">
+                      Available Qty
+                    </th>
+
+                    <th className="px-4 py-3.5 font-medium">
+                      <span className="inline-flex items-center gap-1">
+                        Status
+                        <ArrowUpDown className="size-3 text-white/30" />
                       </span>
-                    </td>
+                    </th>
 
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={cn(
-                          "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
-                          category.className
-                        )}
-                      >
-                        {category.label}
-                      </span>
-                    </td>
+                    <th className="px-4 py-3.5 font-medium">
+                      Actions
+                    </th>
 
-                    <td className="px-4 py-3.5 text-[11.5px] font-medium text-white/80">
-                      {formatPrice(item.rentalPrice)}
-                      <span className="ml-1 text-[10px] font-normal text-white/35">
-                        / day
-                      </span>
-                    </td>
-
-                    <td className="px-4 py-3.5 text-[11.5px] text-white/70">
-                      {item.availableQuantity}
-                    </td>
-
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={cn(
-                          "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
-                          status.className
-                        )}
-                      >
-                        {status.label}
-                      </span>
-                    </td>
-
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-1.5">
-                        <ActionButton
-                          icon={Eye}
-                          label="View"
-                          onClick={() => handleAction("View", item)}
-                          className="bg-[#7c3aed]/20 text-[#c4b5fd] hover:bg-[#7c3aed]/35 hover:text-white"
-                        />
-                        <ActionButton
-                          icon={Pencil}
-                          label="Update"
-                          onClick={() => handleAction("Update", item)}
-                          className="bg-sky-500/15 text-sky-300 hover:bg-sky-500/25"
-                        />
-                        <ActionButton
-                          icon={Trash2}
-                          label="Delete"
-                          onClick={() => handleAction("Delete", item)}
-                          className="bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
-                        />
-                      </div>
-                    </td>
                   </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+                </thead>
 
-        <DashboardPagination
-          page={1}
-          totalPages={1}
-          summary={`Showing 1 – ${equipment.length} of ${equipment.length} equipment`}
-        />
+
+                <tbody>
+                  {equipment.map((item) => {
+                    const category = getCategoryMeta(item.category)
+                    const status = getListingStatus(item.status)
+
+                    return (
+                      <tr
+                        key={item._id ?? item.equipmentName}
+                        className="border-b border-white/5 last:border-b-0"
+                      >
+
+                        {/* Image */}
+                        <td className="px-4 py-3.5">
+                          <span className="relative block h-11 w-16 overflow-hidden rounded-lg bg-[#12142e]">
+                            <Image
+                              src={getEquipmentImage(item)}
+                              alt={item.equipmentName || "Equipment"}
+                              fill
+                              sizes="64px"
+                              className="object-cover"
+                            />
+                          </span>
+                        </td>
+
+
+                        {/* Name */}
+                        <td className="px-4 py-3.5">
+                          <span className="block text-[12px] font-semibold text-white">
+                            {item.equipmentName}
+                          </span>
+                        </td>
+
+
+                        {/* Category */}
+                        <td className="px-4 py-3.5">
+                          <span
+                            className={cn(
+                              "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
+                              category.className
+                            )}
+                          >
+                            {category.label}
+                          </span>
+                        </td>
+
+
+                        {/* Price */}
+                        <td className="px-4 py-3.5 text-[11.5px] font-medium text-white/80">
+                          {formatPrice(item.rentalPrice)}
+
+                          <span className="ml-1 text-[10px] font-normal text-white/35">
+                            / day
+                          </span>
+                        </td>
+
+
+                        {/* Quantity */}
+                        <td className="px-4 py-3.5 text-[11.5px] text-white/70">
+                          {item.availableQuantity}
+                        </td>
+
+
+                        {/* Status */}
+                        <td className="px-4 py-3.5">
+                          <span
+                            className={cn(
+                              "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
+                              status.className
+                            )}
+                          >
+                            {status.label}
+                          </span>
+                        </td>
+
+
+                        {/* Actions */}
+                        <td className="px-4 py-3.5">
+                          <div className="flex items-center gap-1.5">
+
+                            <ActionButton
+                              icon={Eye}
+                              label="View"
+                              onClick={() => handleAction("View", item)}
+                              className="bg-[#7c3aed]/20 text-[#c4b5fd] hover:bg-[#7c3aed]/35 hover:text-white"
+                            />
+
+                            <ActionButton
+                              icon={Pencil}
+                              label="Update"
+                              onClick={() => handleAction("Update", item)}
+                              className="bg-sky-500/15 text-sky-300 hover:bg-sky-500/25"
+                            />
+
+                            <ActionButton
+                              icon={Trash2}
+                              label="Delete"
+                              onClick={() => handleAction("Delete", item)}
+                              className="bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
+                            />
+
+                          </div>
+                        </td>
+
+                      </tr>
+                    )
+                  })}
+                </tbody>
+
+              </table>
+            </div>
+
+
+            {/* Pagination */}
+            <DashboardPagination
+              page={1}
+              totalPages={1}
+              summary={`Showing 1 – ${equipment.length} of ${equipment.length} equipment`}
+            />
+          </>
+        )}
+
       </section>
     </div>
   )
