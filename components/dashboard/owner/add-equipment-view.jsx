@@ -1,22 +1,24 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
-import Image from "next/image"
+import {  useRef, useState } from "react"
+
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
   ArrowRight,
   ChevronDown,
   ChevronRight,
-  CloudUpload,
+
   PlusCircle,
   X,
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { toast } from "@/components/ui/toast"
-import { roleLabels } from "@/lib/dashboard-routes"
+
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar"
+import { createEquipment } from "@/lib/action/allEquipment"
+
 
 const inputClass =
   "h-11 w-full rounded-lg border border-white/10 bg-[#0d1029] px-3 text-[12px] text-white outline-none transition placeholder:text-white/25 focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/15"
@@ -45,6 +47,7 @@ const initialForm = {
   rentalPrice: "",
   rentalType: "Daily",
   availableQuantity: "",
+  equipmentImage: "",
   condition: "",
   brand: "",
   model: "",
@@ -94,63 +97,45 @@ function SelectField({ id, value, onChange, placeholder, options }) {
 }
 
 export function AddEquipmentView({ user }) {
+ console.log(user)
   const router = useRouter()
   const fileRef = useRef(null)
   const [form, setForm] = useState(initialForm)
-  const [imageFile, setImageFile] = useState(null)
-  const [imagePreview, setImagePreview] = useState("")
-  const [dragging, setDragging] = useState(false)
 
-  useEffect(() => {
-    return () => {
-      if (imagePreview) {
-        URL.revokeObjectURL(imagePreview)
-      }
-    }
-  }, [imagePreview])
+
 
   const update = (key) => (event) =>
     setForm((value) => ({ ...value, [key]: event.target.value }))
 
-  const handleImage = (file) => {
-    if (!file) {
-      return
-    }
 
-    if (!file.type.startsWith("image/")) {
-      toast.add({
-        title: "Unsupported file",
-        description: "Choose a JPG, PNG, WEBP or GIF image.",
-      })
-      return
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast.add({
-        title: "Image is too large",
-        description: "The maximum upload size is 5MB.",
-      })
-      return
-    }
-
-    setImageFile(file)
-    setImagePreview(URL.createObjectURL(file))
-  }
-
-  const handleDrop = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
-    setDragging(false)
-    handleImage(event.dataTransfer.files?.[0])
-  }
 
-  const handleRemoveImage = (event) => {
-    event.stopPropagation()
-    setImageFile(null)
-    setImagePreview("")
-  }
+    try {
+      await createEquipment({
+        ...form,
+        ownerName: user?.name,
+        ownerEmail: user?.email,
+      })
 
-  const handleSubmit = (event) => {
-    event.preventDefault()
+      toast.add({
+        title: "Equipment published",
+        description: "Your Equipment post is now live.",
+        type: "success",
+      })
+
+      router.push("/dashboard/owner")
+      router.refresh()
+    } catch (error) {
+      toast.add({
+        title: "Could not publish Equipment",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong. Please try again.",
+        type: "error",
+      })
+    }
 
     const missing = [
       ["Equipment name", form.equipmentName],
@@ -158,18 +143,17 @@ export function AddEquipmentView({ user }) {
       ["Location", form.location],
       ["Rental price", form.rentalPrice],
       ["Available quantity", form.availableQuantity],
+      ["Image",form.equipmentImage],
       ["Condition", form.condition],
       ["Brand", form.brand],
       ["Model", form.model],
+      
       ["Description", form.description],
       ["Rental terms", form.rentalTerms],
     ]
       .filter(([, value]) => !String(value).trim())
       .map(([label]) => label)
 
-    if (!imageFile) {
-      missing.push("Equipment image")
-    }
 
     if (missing.length > 0) {
       toast.add({
@@ -195,17 +179,10 @@ export function AddEquipmentView({ user }) {
       return
     }
 
-    toast.add({
-      title: "Add Equipment is not connected yet",
-      description:
-        "The form is ready, but the equipment API is read-only — nothing was saved.",
-    })
   }
 
   const handleCancel = () => {
     setForm(initialForm)
-    setImageFile(null)
-    setImagePreview("")
     router.push("/dashboard/owner")
   }
 
@@ -259,6 +236,7 @@ export function AddEquipmentView({ user }) {
               </FieldLabel>
               <SelectField
                 id="category"
+                name="category"
                 value={form.category}
                 onChange={update("category")}
                 placeholder="Select category"
@@ -356,82 +334,20 @@ export function AddEquipmentView({ user }) {
                 Equipment Image
               </FieldLabel>
 
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => fileRef.current?.click()}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault()
-                    fileRef.current?.click()
-                  }
-                }}
-                onDragOver={(event) => {
-                  event.preventDefault()
-                  setDragging(true)
-                }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={handleDrop}
-                className={cn(
-                  "relative flex min-h-[146px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-5 text-center transition",
-                  dragging
-                    ? "border-purple-500 bg-purple-500/10"
-                    : "border-white/15 bg-[#0d1029] hover:border-purple-500/50"
-                )}
-              >
-                {imagePreview ? (
-                  <>
-                    <div className="relative h-[84px] w-full max-w-[190px] overflow-hidden rounded-lg">
-                      <Image
-                        src={imagePreview}
-                        alt="Equipment preview"
-                        fill
-                        unoptimized
-                        className="object-cover"
-                      />
-                    </div>
-
-                    <p className="mt-2 max-w-[190px] truncate text-[10px] text-white/50">
-                      {imageFile?.name}
-                    </p>
-
-                    <button
-                      type="button"
-                      onClick={handleRemoveImage}
-                      aria-label="Remove image"
-                      className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-black/50 text-white/70 transition hover:bg-rose-500 hover:text-white"
-                    >
-                      <X className="size-3.5" />
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <span className="grid size-9 place-items-center rounded-full bg-[#7c3aed]/20 text-[#c4b5fd]">
-                      <CloudUpload className="size-5" />
-                    </span>
-                    <p className="mt-2 text-[11px] font-medium text-white/70">
-                      Drag &amp; drop an image here
-                    </p>
-                    <p className="mt-0.5 text-[10px] text-white/40">
-                      or click to upload
-                    </p>
-                    <p className="mt-1 text-[9px] text-white/25">
-                      max size: 5MB
-                    </p>
-                  </>
-                )}
-              </div>
-
+            
+           
               <input
-                ref={fileRef}
                 id="equipmentImage"
                 name="equipmentImage"
-                type="file"
-                accept="image/*"
-                onChange={(event) => handleImage(event.target.files?.[0])}
-                className="sr-only"
+                type="url"
+                value={form.equipmentImage || ''}
+                onChange={update("equipmentImage")}
+                placeholder="Enter Image Url"
+                className={inputClass}
               />
+           
             </div>
+
 
             <div>
               <FieldLabel htmlFor="description" required>
@@ -531,8 +447,9 @@ export function AddEquipmentView({ user }) {
                   <p className="truncate text-[11.5px] font-semibold text-white">
                     {user.name || "Rentora Owner"}
                   </p>
-                  <p className="text-[9.5px] text-white/40">
-                    {roleLabels[user.role]}
+                
+                   <p className="text-[9.5px] text-white/40">
+                    {user.email}
                   </p>
                 </div>
               </div>

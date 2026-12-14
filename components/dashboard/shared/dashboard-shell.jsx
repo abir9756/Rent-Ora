@@ -14,6 +14,7 @@ import {
   LogOut,
   Menu,
   PlusCircle,
+  Search,
   Settings,
   UserRound,
   Users,
@@ -24,6 +25,7 @@ import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
 import { dashboardPath, roleLabels } from "@/lib/dashboard-routes"
 import { toast } from "@/components/ui/toast"
+import { RentoraMark } from "@/components/shared/rentora-mark"
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar"
 
 const navItemsByRole = {
@@ -77,8 +79,21 @@ const navItemsByRole = {
       href: "/dashboard/admin",
       icon: LayoutDashboard,
     },
-    { label: "Manage Users", soon: true, icon: Users },
-    { label: "Manage Equipment", soon: true, icon: CalendarDays },
+    {
+      label: "All Users",
+      href: "/dashboard/admin/users",
+      icon: Users,
+    },
+    {
+      label: "All Equipment",
+      href: "/dashboard/admin/equipment",
+      icon: CalendarDays,
+    },
+    {
+      label: "All Rentals",
+      href: "/dashboard/admin/rentals",
+      icon: ClipboardList,
+    },
     {
       label: "My Profile",
       href: "/dashboard/profile",
@@ -100,23 +115,6 @@ const promoByRole = {
     title: "Keep the RENTORA Marketplace Healthy",
     cta: "Review Equipment",
   },
-}
-
-function RentoraMark() {
-  return (
-    <span className="relative grid size-9 place-items-center">
-      <svg viewBox="0 0 48 48" className="size-full" aria-hidden="true">
-        <path d="M24 2L44 13V35L24 46L4 35V13L24 2Z" fill="#7c3aed" />
-        <path d="M24 2V24L44 13L24 2Z" fill="#c084fc" />
-        <path d="M24 24L44 13V35L24 46V24Z" fill="#6d28d9" />
-        <path d="M24 24L4 13V35L24 46V24Z" fill="#9333ea" />
-        <path
-          d="M24 13L34 18.5V29.5L24 35L14 29.5V18.5L24 13Z"
-          fill="#0b0820"
-        />
-      </svg>
-    </span>
-  )
 }
 
 function BrandBlock() {
@@ -296,6 +294,15 @@ export function DashboardShell({ user, children }) {
     "/dashboard/owner/new": "Add Equipment",
     "/dashboard/owner/equipment": "My Equipment",
     "/dashboard/owner/rentals": "My Equipment Rental",
+    "/dashboard/admin/users": "All Users",
+    "/dashboard/admin/equipment": "All Equipment",
+    "/dashboard/admin/rentals": "All Rentals",
+  }
+
+  const adminSearches = {
+    "/dashboard/admin/users": "Search users by name or email...",
+    "/dashboard/admin/equipment": "Search equipment...",
+    "/dashboard/admin/rentals": "Search rentals...",
   }
 
   const handleSignOut = async () => {
@@ -377,9 +384,25 @@ export function DashboardShell({ user, children }) {
                 <Menu className="size-5" />
               </button>
 
-              <span className="hidden text-[12.5px] font-medium text-white/45 sm:block">
+              <span
+                className={cn(
+                  "hidden text-[12.5px] font-medium text-white/45 sm:block",
+                  adminSearches[pathname] && "sm:hidden"
+                )}
+              >
                 {pageTitles[pathname] ?? `${roleLabels[user.role]} Dashboard`}
               </span>
+
+              {adminSearches[pathname] ? (
+                <label className="relative hidden w-[250px] sm:block xl:w-[360px]">
+                  <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-white/35" />
+                  <input
+                    type="text"
+                    placeholder={adminSearches[pathname]}
+                    className="h-9 w-full rounded-lg border border-white/10 bg-[#12132e]/90 pr-3 pl-9 text-[11px] text-white transition outline-none placeholder:text-white/30 focus:border-purple-500/50"
+                  />
+                </label>
+              ) : null}
             </div>
 
             <div className="flex items-center gap-2.5">

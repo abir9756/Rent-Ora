@@ -1,0 +1,226 @@
+"use client"
+
+import Image from "next/image"
+import { ChevronDown, MoreVertical, SlidersHorizontal } from "lucide-react"
+
+import { cn } from "@/lib/utils"
+import { AdminPagination } from "@/components/dashboard/admin/admin-pagination"
+import {
+  formatPrice,
+  getCategoryMeta,
+  getEquipmentImage,
+} from "@/components/all-equipment/equipment-utils"
+
+const equipment = [
+  {
+    _id: "admin-eq-1",
+    equipmentName: "Excavator X200",
+    category: "Construction Equipment",
+    rentalPrice: 120,
+    status: "Pending",
+  },
+  {
+    _id: "admin-eq-2",
+    equipmentName: "Sony A7 IV",
+    category: "Photography Equipment",
+    rentalPrice: 50,
+    status: "Approved",
+  },
+  {
+    _id: "admin-eq-3",
+    equipmentName: "Isuzu Truck",
+    category: "Vehicles & Transportation",
+    rentalPrice: 80,
+    status: "Approved",
+  },
+  {
+    _id: "admin-eq-4",
+    equipmentName: "John Deere Tractor",
+    category: "Agriculture Equipment",
+    rentalPrice: 70,
+    status: "Rejected",
+  },
+  {
+    _id: "admin-eq-5",
+    equipmentName: "Honda Generator",
+    category: "Electronics",
+    rentalPrice: 40,
+    status: "Approved",
+  },
+]
+
+const statusStyles = {
+  Pending: "border border-amber-400/60 bg-amber-400/10 text-amber-300",
+  Approved: "bg-emerald-500 text-white",
+  Rejected: "bg-rose-500 text-white",
+}
+
+function FilterSelect({ label }) {
+  return (
+    <button
+      type="button"
+      className="inline-flex h-9 min-w-[116px] items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#0d1029] px-3 text-[10.5px] font-medium text-white/70 transition hover:border-purple-500/50 hover:text-white"
+    >
+      {label}
+      <ChevronDown className="size-3.5 text-white/40" />
+    </button>
+  )
+}
+
+export function AllEquipmentView() {
+  return (
+    <div className="flex flex-col gap-4 pb-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-[24px] leading-tight font-bold text-white sm:text-[26px]">
+            All Equipment
+          </h1>
+          <p className="mt-1 text-[11.5px] text-white/45">
+            Manage all equipment on the platform.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterSelect label="All Status" />
+          <FilterSelect label="All Category" />
+
+          <button
+            type="button"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#7c3aed] to-[#5b21b6] px-3.5 text-[10.5px] font-semibold text-white shadow-lg shadow-purple-950/40 transition hover:from-[#8b5cf6] hover:to-[#7c3aed]"
+          >
+            <SlidersHorizontal className="size-3.5" />
+            Filter
+          </button>
+        </div>
+      </div>
+
+      <section className="overflow-hidden rounded-2xl border border-purple-500/20 bg-[#0b0925] shadow-[0_20px_60px_-45px_rgba(124,58,237,0.45)]">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[920px] border-collapse text-left">
+            <thead>
+              <tr className="border-b border-white/5 text-[10.5px] font-medium text-white/40">
+                <th className="w-12 px-4 py-3.5 font-medium">#</th>
+                <th className="px-4 py-3.5 font-medium">Image</th>
+                <th className="px-4 py-3.5 font-medium">Name</th>
+                <th className="px-4 py-3.5 font-medium">Category</th>
+                <th className="px-4 py-3.5 font-medium">Price/Day</th>
+                <th className="px-4 py-3.5 font-medium">Status</th>
+                <th className="px-4 py-3.5 font-medium">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {equipment.map((item, index) => {
+                const category = getCategoryMeta(item.category)
+
+                return (
+                  <tr
+                    key={item._id}
+                    className="border-b border-white/5 last:border-b-0"
+                  >
+                    <td className="px-4 py-3.5 text-[11px] text-white/35">
+                      {index + 1}
+                    </td>
+
+                    <td className="px-4 py-3.5">
+                      <span className="relative block h-11 w-14 overflow-hidden rounded-lg bg-[#12142e]">
+                        <Image
+                          src={getEquipmentImage(item)}
+                          alt={item.equipmentName}
+                          fill
+                          sizes="56px"
+                          className="object-cover"
+                        />
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-3.5 text-[11.5px] font-semibold whitespace-nowrap text-white">
+                      {item.equipmentName}
+                    </td>
+
+                    <td className="px-4 py-3.5">
+                      <span
+                        className={cn(
+                          "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
+                          category.className
+                        )}
+                      >
+                        {category.label}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-3.5 text-[11.5px] font-semibold whitespace-nowrap text-white/80">
+                      {formatPrice(item.rentalPrice)}
+                    </td>
+
+                    <td className="px-4 py-3.5">
+                      <span
+                        className={cn(
+                          "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
+                          statusStyles[item.status]
+                        )}
+                      >
+                        {item.status}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-1.5">
+                        {item.status === "Pending" ? (
+                          <>
+                            <button
+                              type="button"
+                              className="rounded-md bg-emerald-500 px-2.5 py-1.5 text-[9.5px] font-semibold text-white transition hover:bg-emerald-400"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              className="rounded-md border border-rose-400/50 px-2.5 py-1.5 text-[9.5px] font-semibold text-rose-300 transition hover:bg-rose-500/10"
+                            >
+                              Reject
+                            </button>
+                          </>
+                        ) : null}
+
+                        <button
+                          type="button"
+                          className="rounded-md bg-[#6d28d9] px-2.5 py-1.5 text-[9.5px] font-semibold text-white transition hover:bg-[#7c3aed]"
+                        >
+                          Update
+                        </button>
+
+                        {item.status !== "Pending" ? (
+                          <button
+                            type="button"
+                            className="rounded-md border border-rose-400/50 px-2.5 py-1.5 text-[9.5px] font-semibold text-rose-300 transition hover:bg-rose-500/10"
+                          >
+                            Delete
+                          </button>
+                        ) : null}
+
+                        <button
+                          type="button"
+                          aria-label={`More actions for ${item.equipmentName}`}
+                          className="grid size-7 place-items-center rounded-md border border-white/10 text-white/45 transition hover:border-purple-500/50 hover:text-white"
+                        >
+                          <MoreVertical className="size-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <AdminPagination
+          summary="Showing 1–5 of 247 equipment"
+          pages={[1, 2, 3, "…", 50]}
+          current={1}
+        />
+      </section>
+    </div>
+  )
+}

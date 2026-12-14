@@ -15,6 +15,9 @@ import {
 import { cn } from "@/lib/utils"
 import { toast } from "@/components/ui/toast"
 import { formatPrice } from "@/components/all-equipment/equipment-utils"
+import { useRouter } from "next/navigation"
+import { authClient } from "@/lib/auth-client"
+import { getApplicationCount } from "@/lib/action/application"
 
 const fieldClass =
   "h-11 w-full rounded-lg border border-white/10 bg-[#0d1029] pr-3 pl-9 text-[12px] text-white outline-none transition placeholder:text-white/25 focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/15 [color-scheme:dark]"
@@ -36,6 +39,7 @@ function Field({ icon: Icon, children }) {
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export function BookingPanel({ equipment }) {
+  console.log(equipment)
   const available = Math.max(0, Number(equipment.availableQuantity) || 0)
   const maxQuantity = Math.max(1, available)
   const unitPrice = Number(equipment.rentalPrice) || 0
@@ -47,6 +51,10 @@ export function BookingPanel({ equipment }) {
   const [address, setAddress] = useState("")
   const [notes, setNotes] = useState("")
 
+  const router = useRouter()
+  const { data: session } = authClient.useSession()
+  const user = session?.user
+
   const start = startDate ? new Date(startDate) : null
   const end = endDate ? new Date(endDate) : null
   const rentalDays =
@@ -55,8 +63,72 @@ export function BookingPanel({ equipment }) {
       : 1
   const total = unitPrice * rentalDays * quantity
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
+    // st
+    if (!user) {
+      router.push(`/signIn?redirect=/all-equipment/${equipment._id}`)
+      return
+    } else if (user.role === "customer") {
+      // setIsApplying(true)
+      //check if user has premium status
+      // const premiumResult = await getUserPremiumById(user.id)
+      // console.log('premiumResult', premiumResult)
+      //number of applications for this user and job
+      const countResult = await getApplicationCount(`userId=${user.id}`)
+      console.log("countResult", countResult)
+      // if (!premiumResult.isPremium && countResult.count >= 1) {
+      // if (countResult.count >= 5) {
+      //   //redirect to payment page
+      //   router.push("/payment")
+      //   return
+      // } else {
+      //   const applicationData = {
+      //     equipmentId: equipment._id,
+      //     userId: user.id,
+      //     email: user.email,
+      //     // applicantName: user.name ?? "",
+      //     jobTitle: equipment.title,
+      //     equipmentName: equipment.equipmentName,
+      //     jobType: equipment.jobType ?? "",
+      //     category: equipment.category ?? "",
+      //     location: equipment.location ?? "",
+      //     minSalary: equipment.minSalary ?? null,
+      //     maxSalary: equipment.maxSalary ?? null,
+      //     salaryFrequency: equipment.salaryFrequency ?? "",
+      //     status: "Applied",
+      //     archived: false,
+      //     appliedAt: new Date().toISOString(),
+      //   }
+
+      //   try {
+      //     const response = await applyForJob(applicationData)
+
+      //     if (response.insertedId) {
+      //       toast.add({
+      //         title: "Application submitted",
+      //         description: "Your application has been submitted successfully.",
+      //         variant: "success",
+      //       })
+      //       router.push(`/dashboard/seeker/applications`)
+      //     }
+      //     console.log("application response", response)
+      //   } catch (error) {
+      //     console.error("could not submit application", error)
+      //     toast.add({
+      //       title: "Application failed",
+      //       description: "There was an error submitting your application.",
+      //       variant: "destructive",
+      //     })
+      //   }
+      //   //  finally {
+      //   //   setIsApplying(false)
+      //   // }
+      // }
+    } else {
+      console.log("user is not a seeker")
+    }
+    // end
 
     if (!startDate || !endDate) {
       toast.add({
