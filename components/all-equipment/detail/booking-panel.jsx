@@ -17,7 +17,10 @@ import { toast } from "@/components/ui/toast"
 import { formatPrice } from "@/components/all-equipment/equipment-utils"
 import { useRouter } from "next/navigation"
 import { authClient } from "@/lib/auth-client"
-import { applyForEquipment, getApplicationCount } from "@/lib/action/application"
+import {
+  applyForEquipment,
+  getApplicationCount,
+} from "@/lib/action/application"
 
 const fieldClass =
   "h-11 w-full rounded-lg border border-white/10 bg-[#0d1029] pr-3 pl-9 text-[12px] text-white outline-none transition placeholder:text-white/25 focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/15 [color-scheme:dark]"
@@ -65,72 +68,7 @@ export function BookingPanel({ equipment }) {
   const total = unitPrice * rentalDays * quantity
 
   const handleSubmit = async (event) => {
-    
     event.preventDefault()
-    // st
-    if (!user) {
-      router.push(`/signIn?redirect=/all-equipment/${equipment._id}`)
-      return
-    } else if (user.role === "customer") {
-      setIsApplying(true)
-      // check if user has premium status
-      // const premiumResult = await getUserPremiumById(user.id)
-      // console.log('premiumResult', premiumResult)
-      //number of applications for this user and job
-      const countResult = await getApplicationCount(`userId=${user.id}`)
-      console.log("countResult", countResult)
-      // if (!premiumResult.isPremium && countResult.count >= 1) {
-      if (countResult.count >= 5) {
-        //redirect to payment page
-        router.push("/payment")
-        return
-      } else {
-        const applicationData = {
-          equipmentId: equipment._id,
-          userId: user.id,
-          email: user.email,
-          applicantName: user.name ?? "",
-          equipmentImage:equipment.equipmentImage,
-          equipmentName: equipment.equipmentName,
-          category: equipment.category ?? "",
-          location: equipment.location ?? "",
-          rentalPrice: equipment.rentalPrice ?? null,
-          rentalType: equipment.rentalType ?? null,
-          availableQuantity: equipment.availableQuantity ?? "",
-          status: "Applied",
-          ownerName: equipment.ownerName,
-          ownerEmail:equipment.ownerEmail,
-          appliedAt: new Date().toISOString(),
-        }
-
-        try {
-          const response = await applyForEquipment(applicationData)
-          console.log(response)
-          if (response.insertedId) {
-            toast.add({
-              title: "Application submitted",
-              description: "Your application has been submitted successfully.",
-              variant: "success",
-            })
-            router.push(`dashboard/customer/rentals`)
-          }
-          console.log("application response", response)
-        } catch (error) {
-          console.error("could not submit application", error)
-          toast.add({
-            title: "Application failed",
-            description: "There was an error submitting your application.",
-            variant: "destructive",
-          })
-        }
-         finally {
-          setIsApplying(false)
-        }
-      }
-    } else {
-      console.log("user is not a customer")
-    }
-    // end
 
     if (!startDate || !endDate) {
       toast.add({
@@ -155,12 +93,74 @@ export function BookingPanel({ equipment }) {
       })
       return
     }
+    // st
+    if (!user) {
+      router.push(`/signIn?redirect=/all-equipment/${equipment._id}`)
+      return
+    } else if (user.role === "customer") {
+      setIsApplying(true)
+      // check if user has premium status
+      // const premiumResult = await getUserPremiumById(user.id)
+      // console.log('premiumResult', premiumResult)
+      //number of applications for this user and job
+      const countResult = await getApplicationCount(`userId=${user.id}`)
+      console.log("countResult", countResult)
+      // if (!premiumResult.isPremium && countResult.count >= 1) {
+      if (countResult.count >= 10) {
+        //redirect to payment page
+        router.push(
+          `/payment?equipmentId=${encodeURIComponent(equipment._id)}&start=${startDate}&end=${endDate}&quantity=${quantity}`
+        )
+        return
+      } else {
+        const applicationData = {
+          equipmentId: equipment._id,
+          userId: user.id,
+          email: user.email,
+          applicantName: user.name ?? "",
+          equipmentImage: equipment.equipmentImage,
+          equipmentName: equipment.equipmentName,
+          category: equipment.category ?? "",
+          location: equipment.location ?? "",
+          startDate: startDate ?? "",
+          endDate: endDate ?? "",
+          days:startDate - endDate ?? "",
+          rentalPrice: total ?? null,
+          rentalType: equipment.rentalType ?? null,
+          availableQuantity: equipment.availableQuantity ?? "",
+          paymentStatus: "Applied",
+          ownerName: equipment.ownerName,
+          ownerEmail: equipment.ownerEmail,
+          appliedAt: new Date().toISOString(),
+        }
 
-    toast.add({
-      title: "Payment is coming soon",
-      description:
-        "Online booking and Stripe checkout aren't connected yet — your request was not submitted.",
-    })
+        try {
+          const response = await applyForEquipment(applicationData)
+          console.log(response)
+          if (response.insertedId) {
+            toast.add({
+              title: "Application submitted",
+              description: "Your application has been submitted successfully.",
+              variant: "success",
+            })
+            router.push(`/dashboard/customer/rentals`)
+          }
+          console.log("application response", response)
+        } catch (error) {
+          console.error("could not submit application", error)
+          toast.add({
+            title: "Application failed",
+            description: "There was an error submitting your application.",
+            variant: "destructive",
+          })
+        } finally {
+          setIsApplying(false)
+        }
+      }
+    } else {
+      console.log("user is not a customer")
+    }
+    // end
   }
 
   return (

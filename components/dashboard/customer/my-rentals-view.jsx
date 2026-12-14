@@ -20,60 +20,7 @@ import {
   getFallbackEquipmentImage,
 } from "@/components/all-equipment/equipment-utils"
 
-const sampleRentals = [
-  {
-    _id: "rental-excavator",
-    equipmentName: "Caterpillar 320 Excavator",
-    category: "Construction Equipment",
-    location: "Dhaka, BD",
-    startDate: "Dec 20",
-    endDate: "Dec 27, 2025",
-    days: 7,
-    bookingDate: "Dec 15, 2025",
-    amount: 8500,
-    paymentStatus: "Paid",
-    bookingStatus: "Active",
-  },
-  {
-    _id: "rental-truck",
-    equipmentName: "Mercedes Benz Truck",
-    category: "Vehicles & Transportation",
-    location: "Dhaka, BD",
-    startDate: "Dec 10",
-    endDate: "Dec 17, 2025",
-    days: 7,
-    bookingDate: "Dec 08, 2025",
-    amount: 6000,
-    paymentStatus: "Paid",
-    bookingStatus: "Pending",
-  },
-  {
-    _id: "rental-tractor",
-    equipmentName: "John Deere Tractor",
-    category: "Agriculture Equipment",
-    location: "Rajshahi, BD",
-    startDate: "Nov 25",
-    endDate: "Dec 02, 2025",
-    days: 7,
-    bookingDate: "Nov 23, 2025",
-    amount: 5000,
-    paymentStatus: "Paid",
-    bookingStatus: "Completed",
-  },
-  {
-    _id: "rental-generator",
-    equipmentName: "Honda Generator",
-    category: "Electronics",
-    location: "Sylhet, BD",
-    startDate: "Nov 15",
-    endDate: "Nov 22, 2025",
-    days: 7,
-    bookingDate: "Nov 12, 2025",
-    amount: 1500,
-    paymentStatus: "Paid",
-    bookingStatus: "Completed",
-  },
-]
+
 
 function getPaymentStatus(status) {
   if ((status ?? "").toLowerCase() === "paid") {
@@ -124,7 +71,8 @@ const customerTabs = [
   },
 ]
 
-export function MyRentalsView({ rentals = sampleRentals }) {
+export  function MyRentalsView({ application }) {
+ 
   return (
     <div className="flex flex-col gap-4 pb-6">
       <section className="relative overflow-hidden rounded-2xl border border-purple-500/25 shadow-[0_24px_70px_-40px_rgba(124,58,237,0.55)]">
@@ -205,7 +153,7 @@ export function MyRentalsView({ rentals = sampleRentals }) {
             </thead>
 
             <tbody>
-              {rentals.map((rental) => {
+              {application.map((rental) => {
                 const payment = getPaymentStatus(rental.paymentStatus)
                 const booking = getBookingStatus(rental.bookingStatus)
 
@@ -254,12 +202,12 @@ export function MyRentalsView({ rentals = sampleRentals }) {
                     <td className="px-4 py-3.5">
                       <span className="flex items-center gap-1.5 text-[11px] font-medium whitespace-nowrap text-white/80">
                         <CalendarDays className="size-3.5 shrink-0 text-[#c4b5fd]" />
-                        {rental.bookingDate}
+                        {rental.appliedAt}
                       </span>
                     </td>
 
                     <td className="px-4 py-3.5 text-[13px] font-bold whitespace-nowrap text-[#c084fc]">
-                      {formatPrice(rental.amount)}
+                      {formatPrice(rental.rentalPrice)}
                     </td>
 
                     <td className="px-4 py-3.5">
@@ -312,7 +260,7 @@ export function MyRentalsView({ rentals = sampleRentals }) {
         <DashboardPagination
           page={1}
           totalPages={1}
-          summary={`Showing 1 – ${rentals.length} of ${rentals.length} rentals`}
+          summary={`Showing 1 – ${application.length} of ${application.length} rentals`}
         />
       </section>
     </div>

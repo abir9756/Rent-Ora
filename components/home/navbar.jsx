@@ -39,6 +39,7 @@ export default function Navbar() {
     (href === "/all-equipment" && pathname === "/allEquipment")
 
   if (
+    pathname.startsWith("/payment") ||
     pathname === "/signIn" ||
     pathname === "/signUp" ||
     pathname.startsWith("/dashboard")
