@@ -16,12 +16,12 @@ function getInitials(name = "") {
 }
 
 export function OwnerCard({ equipment }) {
-  const owner = equipment.owner ?? {}
-  const ownerName = owner.name || "Rentora Owner"
+  const owner = equipment ?? {}
+  const ownerName = owner.ownerName || "Rentora Owner"
   const rating = getRating(equipment)
 
   const handleContact = (event) => {
-    if (!owner.email) {
+    if (!owner.ownerEmail) {
       event.preventDefault()
       toast.add({
         title: "Contact unavailable",
@@ -40,7 +40,7 @@ export function OwnerCard({ equipment }) {
     <section className="rentora-card rounded-2xl p-4">
       <div className="flex flex-wrap items-center gap-4">
         <span className="grid size-16 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#c084fc] to-[#6d28d9] text-[20px] font-bold text-white ring-2 ring-white/10">
-          {getInitials(ownerName)}
+          { getInitials(ownerName)}
         </span>
 
         <div className="min-w-0 flex-1">
@@ -54,7 +54,7 @@ export function OwnerCard({ equipment }) {
         </div>
 
         <a
-          href={owner.email ? `mailto:${owner.email}` : "#"}
+          href={owner.ownerEmail ? `mailto:${owner.ownerEmail}` : "#"}
           onClick={handleContact}
           className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-purple-500/40 bg-[#7c3aed]/10 px-4 text-[11px] font-semibold text-[#d8b4fe] transition hover:bg-[#7c3aed]/25 hover:text-white sm:w-auto"
         >

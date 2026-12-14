@@ -25,6 +25,8 @@ import {
 } from "@/components/all-equipment/equipment-utils"
 import { getEquipmentByEmail } from "@/lib/api/allEquipment"
 import { authClient } from "@/lib/auth-client"
+import { deleteEquipment } from "@/lib/action/allEquipment"
+import { useRouter } from "next/navigation"
 
 function getListingStatus(status) {
   const normalized = (status ?? "").toLowerCase()
@@ -49,18 +51,30 @@ function getListingStatus(status) {
   }
 }
 
-function ActionButton({ icon: Icon, label, className, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[9.5px] font-semibold transition",
-        className
-      )}
-    >
+function ActionButton({ icon: Icon, label, className, onClick, href }) {
+  const classes = cn(
+    "inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[9.5px] font-semibold transition",
+    className
+  )
+
+  const content = (
+    <>
       <Icon className="size-3" />
       {label}
+    </>
+  )
+
+  if (href) {
+    return (
+      <Link href={href} className={classes}>
+        {content}
+      </Link>
+    )
+  }
+
+  return (
+    <button type="button" onClick={onClick} className={classes}>
+      {content}
     </button>
   )
 }
@@ -78,6 +92,11 @@ export function MyEquipmentView() {
   const [updateOpen, setUpdateOpen] = useState(false)
   const [updateKey, setUpdateKey] = useState(0)
   const [selectedEquipment, setSelectedEquipment] = useState(null)
+
+  //delete dialog
+  const [deleting, setDeleting] = useState(false)
+  const [open, setOpen] = useState(false)
+  const router = useRouter()
 
   const email = session?.user?.email
 
@@ -142,17 +161,40 @@ export function MyEquipmentView() {
   }, [email, sessionLoading])
 
   // Actions
-  const handleAction = (label, item) => {
-    toast.add({
-      title: `${label} is not connected yet`,
-      description: `${label} for ${item.equipmentName} will be wired up soon.`,
-    })
-  }
-
   const handleUpdate = (item) => {
     setSelectedEquipment(item)
     setUpdateKey((key) => key + 1)
     setUpdateOpen(true)
+  }
+
+  const handleDelete = async (equipment) => {
+    setDeleting(true)
+
+    try {
+      await deleteEquipment(equipment)
+
+      setOpen(false)
+
+      toast.add({
+        title: "Equipment deleted",
+        description: "The equipment has been permanently deleted.",
+        type: "success",
+      })
+
+      router.refresh()
+      router.push("/dashboard/owner/equipment")
+    } catch (error) {
+      toast.add({
+        title: "Delete failed",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while deleting the equipment.",
+        type: "error",
+      })
+    } finally {
+      setDeleting(false)
+    }
   }
 
   // Loading state
@@ -357,7 +399,7 @@ export function MyEquipmentView() {
                             <ActionButton
                               icon={Eye}
                               label="View"
-                              onClick={() => handleAction("View", item)}
+                              href={`/dashboard/owner/equipment/${item._id}`}
                               className="bg-[#7c3aed]/20 text-[#c4b5fd] hover:bg-[#7c3aed]/35 hover:text-white"
                             />
 
@@ -371,7 +413,7 @@ export function MyEquipmentView() {
                             <ActionButton
                               icon={Trash2}
                               label="Delete"
-                              onClick={() => handleAction("Delete", item)}
+                              onClick={() => handleDelete(item._id)}
                               className="bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
                             />
                           </div>

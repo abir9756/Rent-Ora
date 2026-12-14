@@ -23,10 +23,10 @@ import {
   AuthDivider,
   AuthField,
 } from "@/components/auth/auth-field"
-import { RoleTabs } from "@/components/auth/role-tabs"
+
 
 export default function Login() {
-  const [role, setRole] = useState("customer")
+
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
 
@@ -68,7 +68,7 @@ export default function Login() {
         subtitle="Enter your credentials to continue"
       />
 
-      <RoleTabs role={role} setRole={setRole} />
+     
 
       <form onSubmit={handleSignIn} className="mt-5 space-y-3.5">
         <AuthField

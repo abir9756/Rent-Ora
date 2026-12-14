@@ -45,7 +45,7 @@ function InfoRow({ icon: Icon, label, children }) {
   )
 }
 
-export function EquipmentDetailView({ equipment }) {
+export function EquipmentDetailView({ equipment, breadcrumb }) {
   const { ready, isFavorite, toggleFavorite } = useFavorites()
   const saved = ready && isFavorite(equipment._id)
   const category = getCategoryMeta(equipment.category)
@@ -58,23 +58,25 @@ export function EquipmentDetailView({ equipment }) {
 
   return (
     <div className="mx-auto w-full max-w-[1500px] px-5 pt-6 pb-12 md:px-8 lg:px-12">
-      <nav className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/40">
-        <Link
-          href="/"
-          aria-label="Home"
-          className="inline-flex items-center transition hover:text-white"
-        >
-          <Home className="size-3.5" />
-        </Link>
-        <ChevronRight className="size-3" />
-        <Link href="/all-equipment" className="transition hover:text-white">
-          All Equipment
-        </Link>
-        <ChevronRight className="size-3" />
-        <span className="max-w-[220px] truncate text-[#c4b5fd]">
-          {equipment.equipmentName}
-        </span>
-      </nav>
+      {breadcrumb ?? (
+        <nav className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/40">
+          <Link
+            href="/"
+            aria-label="Home"
+            className="inline-flex items-center transition hover:text-white"
+          >
+            <Home className="size-3.5" />
+          </Link>
+          <ChevronRight className="size-3" />
+          <Link href="/all-equipment" className="transition hover:text-white">
+            All Equipment
+          </Link>
+          <ChevronRight className="size-3" />
+          <span className="max-w-[220px] truncate text-[#c4b5fd]">
+            {equipment.equipmentName}
+          </span>
+        </nav>
+      )}
 
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-4">

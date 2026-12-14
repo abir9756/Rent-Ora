@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { updateEquipment } from "@/lib/action/allEquipment"
+import { useRouter } from "next/navigation"
 
 const categories = [
   "Construction Equipment",
@@ -130,27 +131,29 @@ function Field({ htmlFor, label, required = false, className, children }) {
 
 export function UpdateEquipmentDialog({ open, onOpenChange, equipment }) {
   const [form, setForm] = useState(() => toFormValues(equipment))
+  const router = useRouter()
 
   const update = (key) => (event) =>
     setForm((value) => ({ ...value, [key]: event.target.value }))
 
- const handleSubmit = async (event) => {
-  event.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault()
 
- 
-    const result = await updateEquipment(equipment._id, form);
+    const result = await updateEquipment(equipment._id, form)
     console.log(result)
     toast.add({
       title: "Updated successfully",
       description: `${form.equipmentName} has been updated.`,
-    });
-    if(!result){
-    toast.add({
-      title: "Update failed",
-      description: error.message || "Something went wrong.",
-    });
+    })
+    router.refresh()
+    router.push('/dashboard/owner/equipment')
+    if (!result) {
+      toast.add({
+        title: "Update failed",
+        description: error.message || "Something went wrong.",
+      })
+    }
   }
-};
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

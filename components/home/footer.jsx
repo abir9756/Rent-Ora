@@ -3,13 +3,7 @@ import Link from "next/link"
 
 import { BrandLogo } from "@/components/home/brand-logo"
 
-const footerLinks = [
-  { label: "Home", href: "/" },
-  { label: "All Equipment", href: "#featured" },
-  { label: "About Us", href: "#why-choose" },
-  { label: "How It Works", href: "#how-it-works" },
-  { label: "Contact", href: "#footer" },
-]
+
 
 const socialLinks = [
   { label: "Facebook", href: "#", icon: FacebookIcon },
@@ -42,17 +36,7 @@ export function Footer() {
             </p>
           </div>
 
-          <nav className="flex flex-wrap gap-x-7 gap-y-3">
-            {footerLinks.map((link) => (
-              <Link
-                key={link.label}
-                href={link.href}
-                className="text-[13px] text-white/55 transition hover:text-white"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
+          
 
           <div className="flex items-center gap-4">
             {socialLinks.map((social) => {

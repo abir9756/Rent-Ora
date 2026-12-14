@@ -57,6 +57,11 @@ const navItemsByRole = {
     },
   ],
   customer: [
+     {
+      label: "Dashboard",
+      href: "/dashboard/customer",
+      icon: LayoutDashboard,
+    },
     {
       label: "My Rentals",
       href: "/dashboard/customer/rentals",
@@ -173,10 +178,12 @@ function DashboardSidebar({ user, pathname, onNavigate }) {
       <nav className="mt-5 flex flex-col gap-1">
         {navItems.map((item) => {
           const Icon = item.icon
+          const isRoleRoot = item.href === dashboardPath(user.role)
           const active =
             item.href === "/dashboard/profile"
               ? pathname === "/dashboard/profile"
-              : pathname === item.href
+              : pathname === item.href ||
+                (!isRoleRoot && pathname.startsWith(`${item.href}/`))
 
           if (item.soon) {
             return (
@@ -305,6 +312,12 @@ export function DashboardShell({ user, children }) {
     "/dashboard/admin/rentals": "Search rentals...",
   }
 
+  const pageTitle =
+    pageTitles[pathname] ??
+    (pathname.startsWith("/dashboard/owner/equipment/")
+      ? "Equipment Details"
+      : null)
+
   const handleSignOut = async () => {
     await authClient.signOut()
     setMenuOpen(false)
@@ -390,7 +403,7 @@ export function DashboardShell({ user, children }) {
                   adminSearches[pathname] && "sm:hidden"
                 )}
               >
-                {pageTitles[pathname] ?? `${roleLabels[user.role]} Dashboard`}
+                {pageTitle ?? `${roleLabels[user.role]} Dashboard`}
               </span>
 
               {adminSearches[pathname] ? (
