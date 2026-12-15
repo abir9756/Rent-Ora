@@ -24,6 +24,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
+import { useFavorites } from "@/lib/favorites"
 import { roleLabels } from "@/lib/dashboard-routes"
 import { toast } from "@/components/ui/toast"
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar"
@@ -40,44 +41,6 @@ function FieldShell({ icon: Icon, children }) {
 const inputClass =
   "h-10 w-full rounded-lg border border-white/10 bg-[#0d1029] pr-3 pl-9 text-[11.5px] text-white outline-none transition placeholder:text-white/25 focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/15 disabled:cursor-not-allowed disabled:text-white/45"
 
-const overviewStats = [
-  {
-    label: "Total Rentals",
-    value: "4",
-    icon: ShoppingCart,
-    iconClass: "bg-[#7c3aed]/20 text-[#c4b5fd]",
-  },
-  {
-    label: "Favorites",
-    value: "7",
-    icon: Heart,
-    iconClass: "bg-[#a855f7]/20 text-[#d8b4fe]",
-  },
-  {
-    label: "Profile Complete",
-    value: "98%",
-    icon: BadgeCheck,
-    iconClass: "bg-sky-500/20 text-sky-300",
-  },
-  {
-    label: "User Rating",
-    value: "4.8",
-    icon: Star,
-    iconClass: "bg-amber-400/15 text-amber-300",
-  },
-]
-
-const quickStats = [
-  {
-    label: "Total Rentals",
-    value: "4",
-    icon: CalendarDays,
-    className: "text-[#c4b5fd]",
-  },
-  { label: "Favorites", value: "7", icon: Heart, className: "text-[#f472b6]" },
-  { label: "Rating", value: "4.8", icon: Star, className: "text-amber-300" },
-]
-
 function CameraBadge({ onClick }) {
   return (
     <button
@@ -91,7 +54,7 @@ function CameraBadge({ onClick }) {
   )
 }
 
-export function ProfileView({ user }) {
+export function ProfileView({ user, rentalCount = 0 }) {
   const router = useRouter()
   const [form, setForm] = useState({
     name: user.name,
@@ -109,6 +72,66 @@ export function ProfileView({ user }) {
     newPassword: "",
   })
   const [passwordSaving, setPasswordSaving] = useState(false)
+
+  const { favorites, ready } = useFavorites()
+  const favoriteCount = ready ? String(favorites.length) : "—"
+
+  const profileFields = [
+    form.name,
+    user.email,
+    form.phone,
+    form.address,
+    form.image,
+    form.bio,
+  ]
+  const profileCompletion = Math.round(
+    (profileFields.filter((value) => String(value ?? "").trim() !== "").length /
+      profileFields.length) *
+      100
+  )
+
+  const quickStats = [
+    {
+      label: "Total Rentals",
+      value: String(rentalCount),
+      icon: CalendarDays,
+      className: "text-[#c4b5fd]",
+    },
+    {
+      label: "Favorites",
+      value: favoriteCount,
+      icon: Heart,
+      className: "text-[#f472b6]",
+    },
+    { label: "Rating", value: "4.8", icon: Star, className: "text-amber-300" },
+  ]
+
+  const overviewStats = [
+    {
+      label: "Total Rentals",
+      value: String(rentalCount),
+      icon: ShoppingCart,
+      iconClass: "bg-[#7c3aed]/20 text-[#c4b5fd]",
+    },
+    {
+      label: "Favorites",
+      value: favoriteCount,
+      icon: Heart,
+      iconClass: "bg-[#a855f7]/20 text-[#d8b4fe]",
+    },
+    {
+      label: "Profile Complete",
+      value: `${profileCompletion}%`,
+      icon: BadgeCheck,
+      iconClass: "bg-sky-500/20 text-sky-300",
+    },
+    {
+      label: "User Rating",
+      value: "4.8",
+      icon: Star,
+      iconClass: "bg-amber-400/15 text-amber-300",
+    },
+  ]
 
   const update = (key) => (event) =>
     setForm((value) => ({ ...value, [key]: event.target.value }))

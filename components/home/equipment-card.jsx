@@ -2,6 +2,7 @@ import Link from "next/link"
 import { ArrowRight, Heart, MapPin } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { getRentalPeriodLabel } from "@/lib/payment"
 import { EquipmentImage } from "@/components/all-equipment/equipment-image"
 
 const categoryStyles = {
@@ -20,6 +21,7 @@ export function EquipmentCard({
   image,
   fallbackSrc,
   alt,
+  rentalType,
   href = "#featured",
 }) {
   return (
@@ -65,7 +67,7 @@ export function EquipmentCard({
         <p className="mt-2.5 text-[15px] font-semibold text-white">
           {price}
           <span className="ml-1 text-[11px] font-normal text-white/45">
-            / day
+            / {getRentalPeriodLabel(rentalType)}
           </span>
         </p>
 

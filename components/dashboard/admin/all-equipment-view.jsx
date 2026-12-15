@@ -1,8 +1,10 @@
 "use client"
 
+import { useState } from "react"
 import { ChevronDown, MoreVertical, SlidersHorizontal } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { getRentalPeriodLabel } from "@/lib/payment"
 import { AdminPagination } from "@/components/dashboard/admin/admin-pagination"
 import { EquipmentImage } from "@/components/all-equipment/equipment-image"
 import {
@@ -12,48 +14,40 @@ import {
   getFallbackEquipmentImage,
 } from "@/components/all-equipment/equipment-utils"
 
-const equipment = [
-  {
-    _id: "admin-eq-1",
-    equipmentName: "Excavator X200",
-    category: "Construction Equipment",
-    rentalPrice: 120,
-    status: "Pending",
-  },
-  {
-    _id: "admin-eq-2",
-    equipmentName: "Sony A7 IV",
-    category: "Photography Equipment",
-    rentalPrice: 50,
-    status: "Approved",
-  },
-  {
-    _id: "admin-eq-3",
-    equipmentName: "Isuzu Truck",
-    category: "Vehicles & Transportation",
-    rentalPrice: 80,
-    status: "Approved",
-  },
-  {
-    _id: "admin-eq-4",
-    equipmentName: "John Deere Tractor",
-    category: "Agriculture Equipment",
-    rentalPrice: 70,
-    status: "Rejected",
-  },
-  {
-    _id: "admin-eq-5",
-    equipmentName: "Honda Generator",
-    category: "Electronics",
-    rentalPrice: 40,
-    status: "Approved",
-  },
-]
+const EQUIPMENT_PER_PAGE = 5
 
-const statusStyles = {
-  Pending: "border border-amber-400/60 bg-amber-400/10 text-amber-300",
-  Approved: "bg-emerald-500 text-white",
-  Rejected: "bg-rose-500 text-white",
+function getListingStatus(status) {
+  const normalized = String(status ?? "").toLowerCase()
+
+  if (normalized === "approved" || normalized === "available") {
+    return {
+      label: "Approved",
+      className: "bg-emerald-500 text-white",
+      pending: false,
+    }
+  }
+
+  if (normalized === "rejected") {
+    return {
+      label: "Rejected",
+      className: "bg-rose-500 text-white",
+      pending: false,
+    }
+  }
+
+  if (normalized === "pending" || normalized === "") {
+    return {
+      label: "Pending",
+      className: "border border-amber-400/60 bg-amber-400/10 text-amber-300",
+      pending: true,
+    }
+  }
+
+  return {
+    label: status,
+    className: "border border-amber-400/60 bg-amber-400/10 text-amber-300",
+    pending: false,
+  }
 }
 
 function FilterSelect({ label }) {
@@ -68,7 +62,25 @@ function FilterSelect({ label }) {
   )
 }
 
-export function AllEquipmentView() {
+export function AllEquipmentView({ equipment = [] }) {
+  const equipmentList = Array.isArray(equipment) ? equipment : []
+  const [page, setPage] = useState(1)
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(equipmentList.length / EQUIPMENT_PER_PAGE)
+  )
+  const currentPage = Math.min(Math.max(page, 1), totalPages)
+  const startIndex = (currentPage - 1) * EQUIPMENT_PER_PAGE
+  const visibleEquipment = equipmentList.slice(
+    startIndex,
+    startIndex + EQUIPMENT_PER_PAGE
+  )
+  const endIndex = Math.min(
+    startIndex + EQUIPMENT_PER_PAGE,
+    equipmentList.length
+  )
+
   return (
     <div className="flex flex-col gap-4 pb-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -104,123 +116,145 @@ export function AllEquipmentView() {
                 <th className="px-4 py-3.5 font-medium">Image</th>
                 <th className="px-4 py-3.5 font-medium">Name</th>
                 <th className="px-4 py-3.5 font-medium">Category</th>
-                <th className="px-4 py-3.5 font-medium">Price/Day</th>
+                <th className="px-4 py-3.5 font-medium">Rental Price</th>
                 <th className="px-4 py-3.5 font-medium">Status</th>
                 <th className="px-4 py-3.5 font-medium">Actions</th>
               </tr>
             </thead>
 
             <tbody>
-              {equipment.map((item, index) => {
-                const category = getCategoryMeta(item.category)
-
-                return (
-                  <tr
-                    key={item._id}
-                    className="border-b border-white/5 last:border-b-0"
+              {visibleEquipment.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="px-4 py-10 text-center text-[11.5px] text-white/40"
                   >
-                    <td className="px-4 py-3.5 text-[11px] text-white/35">
-                      {index + 1}
-                    </td>
+                    No equipment found.
+                  </td>
+                </tr>
+              ) : (
+                visibleEquipment.map((item, index) => {
+                  const category = getCategoryMeta(item.category)
+                  const status = getListingStatus(item.status)
 
-                    <td className="px-4 py-3.5">
-                      <span className="relative block h-11 w-14 overflow-hidden rounded-lg bg-[#12142e]">
-                        <EquipmentImage
-                          src={getEquipmentImage(item)}
-                          fallbackSrc={getFallbackEquipmentImage(item.category)}
-                          alt={item.equipmentName}
-                          fill
-                          sizes="56px"
-                          className="object-cover"
-                        />
-                      </span>
-                    </td>
+                  return (
+                    <tr
+                      key={item._id ?? item.equipmentName}
+                      className="border-b border-white/5 last:border-b-0"
+                    >
+                      <td className="px-4 py-3.5 text-[11px] text-white/35">
+                        {startIndex + index + 1}
+                      </td>
 
-                    <td className="px-4 py-3.5 text-[11.5px] font-semibold whitespace-nowrap text-white">
-                      {item.equipmentName}
-                    </td>
+                      <td className="px-4 py-3.5">
+                        <span className="relative block h-11 w-14 overflow-hidden rounded-lg bg-[#12142e]">
+                          <EquipmentImage
+                            src={getEquipmentImage(item)}
+                            fallbackSrc={getFallbackEquipmentImage(
+                              item.category
+                            )}
+                            alt={item.equipmentName || "Equipment"}
+                            fill
+                            sizes="56px"
+                            className="object-cover"
+                          />
+                        </span>
+                      </td>
 
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={cn(
-                          "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
-                          category.className
-                        )}
-                      >
-                        {category.label}
-                      </span>
-                    </td>
+                      <td className="px-4 py-3.5 text-[11.5px] font-semibold whitespace-nowrap text-white">
+                        {item.equipmentName || "—"}
+                      </td>
 
-                    <td className="px-4 py-3.5 text-[11.5px] font-semibold whitespace-nowrap text-white/80">
-                      {formatPrice(item.rentalPrice)}
-                    </td>
+                      <td className="px-4 py-3.5">
+                        <span
+                          className={cn(
+                            "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
+                            category.className
+                          )}
+                        >
+                          {category.label}
+                        </span>
+                      </td>
 
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={cn(
-                          "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
-                          statusStyles[item.status]
-                        )}
-                      >
-                        {item.status}
-                      </span>
-                    </td>
+                      <td className="px-4 py-3.5 text-[11.5px] font-semibold whitespace-nowrap text-white/80">
+                        {formatPrice(item.rentalPrice)}
+                        <span className="ml-1 text-[10px] font-normal text-white/35">
+                          / {getRentalPeriodLabel(item.rentalType)}
+                        </span>
+                      </td>
 
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-1.5">
-                        {item.status === "Pending" ? (
-                          <>
-                            <button
-                              type="button"
-                              className="rounded-md bg-emerald-500 px-2.5 py-1.5 text-[9.5px] font-semibold text-white transition hover:bg-emerald-400"
-                            >
-                              Approve
-                            </button>
+                      <td className="px-4 py-3.5">
+                        <span
+                          className={cn(
+                            "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
+                            status.className
+                          )}
+                        >
+                          {status.label}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-1.5">
+                          {status.pending ? (
+                            <>
+                              <button
+                                type="button"
+                                className="rounded-md bg-emerald-500 px-2.5 py-1.5 text-[9.5px] font-semibold text-white transition hover:bg-emerald-400"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                className="rounded-md border border-rose-400/50 px-2.5 py-1.5 text-[9.5px] font-semibold text-rose-300 transition hover:bg-rose-500/10"
+                              >
+                                Reject
+                              </button>
+                            </>
+                          ) : null}
+
+                          <button
+                            type="button"
+                            className="rounded-md bg-[#6d28d9] px-2.5 py-1.5 text-[9.5px] font-semibold text-white transition hover:bg-[#7c3aed]"
+                          >
+                            Update
+                          </button>
+
+                          {!status.pending ? (
                             <button
                               type="button"
                               className="rounded-md border border-rose-400/50 px-2.5 py-1.5 text-[9.5px] font-semibold text-rose-300 transition hover:bg-rose-500/10"
                             >
-                              Reject
+                              Delete
                             </button>
-                          </>
-                        ) : null}
+                          ) : null}
 
-                        <button
-                          type="button"
-                          className="rounded-md bg-[#6d28d9] px-2.5 py-1.5 text-[9.5px] font-semibold text-white transition hover:bg-[#7c3aed]"
-                        >
-                          Update
-                        </button>
-
-                        {item.status !== "Pending" ? (
                           <button
                             type="button"
-                            className="rounded-md border border-rose-400/50 px-2.5 py-1.5 text-[9.5px] font-semibold text-rose-300 transition hover:bg-rose-500/10"
+                            aria-label={`More actions for ${item.equipmentName}`}
+                            className="grid size-7 place-items-center rounded-md border border-white/10 text-white/45 transition hover:border-purple-500/50 hover:text-white"
                           >
-                            Delete
+                            <MoreVertical className="size-3.5" />
                           </button>
-                        ) : null}
-
-                        <button
-                          type="button"
-                          aria-label={`More actions for ${item.equipmentName}`}
-                          className="grid size-7 place-items-center rounded-md border border-white/10 text-white/45 transition hover:border-purple-500/50 hover:text-white"
-                        >
-                          <MoreVertical className="size-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
             </tbody>
           </table>
         </div>
 
         <AdminPagination
-          summary="Showing 1–5 of 247 equipment"
-          pages={[1, 2, 3, "…", 50]}
-          current={1}
+          page={currentPage}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          summary={
+            equipmentList.length === 0
+              ? "Showing 0 of 0 equipment"
+              : `Showing ${startIndex + 1}–${endIndex} of ${equipmentList.length} equipment`
+          }
         />
       </section>
     </div>

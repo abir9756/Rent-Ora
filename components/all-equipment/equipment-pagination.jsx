@@ -28,7 +28,7 @@ export function EquipmentPagination({
         of <span className="font-medium text-white/75">{total}</span> equipment
       </p>
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-center gap-1.5">
         <button
           type="button"
           onClick={() => onPageChange(page - 1)}

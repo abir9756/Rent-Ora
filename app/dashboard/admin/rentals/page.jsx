@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 
 import { AllRentalsView } from "@/components/dashboard/admin/all-rentals-view"
+import { getAdminRentals } from "@/lib/admin-data"
 import { dashboardPath } from "@/lib/dashboard-routes"
 import { requireDashboardUser, toDashboardUser } from "@/lib/dashboard-session"
 
@@ -18,5 +19,7 @@ export default async function AdminRentalsPage() {
     redirect(dashboardPath(user.role))
   }
 
-  return <AllRentalsView />
+  const rentals = await getAdminRentals()
+
+  return <AllRentalsView rentals={rentals} />
 }

@@ -10,62 +10,24 @@ import { DashboardPagination } from "@/components/dashboard/shared/dashboard-pag
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar"
 import { formatPrice } from "@/components/all-equipment/equipment-utils"
 
-const sampleRentals = [
-  {
-    _id: "demo-rental-1",
-    customer: {
-      name: "John Doe",
-      image:
-        "https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=80",
-    },
-    equipment: "Caterpillar 320 Excavator",
-    startDate: "Dec 15",
-    endDate: "Dec 20",
-    days: 5,
-    quantity: 1,
-    amount: 42500,
-    paymentStatus: "Paid",
-    bookingStatus: "Active",
-  },
-  {
-    _id: "demo-rental-2",
-    customer: {
-      name: "Sarah Khan",
-      image:
-        "https://images.pexels.com/photos/415829/pexels-photo-415829.jpeg?auto=compress&cs=tinysrgb&w=80",
-    },
-    equipment: "Mercedes Benz Truck",
-    startDate: "Dec 14",
-    endDate: "Dec 18",
-    days: 5,
-    quantity: 2,
-    amount: 48000,
-    paymentStatus: "Paid",
-    bookingStatus: "Completed",
-  },
-  {
-    _id: "demo-rental-3",
-    customer: {
-      name: "Ahmed Ali",
-      image:
-        "https://images.pexels.com/photos/91227/pexels-photo-91227.jpeg?auto=compress&cs=tinysrgb&w=80",
-    },
-    equipment: "Honda Generator",
-    startDate: "Dec 13",
-    endDate: "Dec 16",
-    days: 3,
-    quantity: 1,
-    amount: 4500,
-    paymentStatus: "Pending",
-    bookingStatus: "Pending",
-  },
-]
+const RENTALS_PER_PAGE = 5
 
 const filterOptions = ["All Rentals", "Active", "Completed", "Pending"]
 
+function isPaid(status) {
+  const normalized = String(status ?? "").toLowerCase()
+
+  return normalized === "paid" || normalized === "confirmed"
+}
+
 function getPaymentStatus(status) {
-  if ((status ?? "").toLowerCase() === "paid") {
-    return { label: "Paid", className: "bg-emerald-500 text-white" }
+  const normalized = String(status ?? "").toLowerCase()
+
+  if (normalized === "paid" || normalized === "confirmed") {
+    return {
+      label: normalized === "confirmed" ? "Confirmed" : "Paid",
+      className: "bg-emerald-500 text-white",
+    }
   }
 
   return {
@@ -74,8 +36,9 @@ function getPaymentStatus(status) {
   }
 }
 
-function getBookingStatus(status) {
-  const normalized = (status ?? "").toLowerCase()
+function getBookingStatus(status, paymentStatus) {
+  const value = status || (isPaid(paymentStatus) ? "Confirmed" : "Pending")
+  const normalized = String(value).toLowerCase()
 
   if (normalized === "active") {
     return { label: "Active", className: "bg-[#2563eb] text-white" }
@@ -85,23 +48,59 @@ function getBookingStatus(status) {
     return { label: "Completed", className: "bg-emerald-500 text-white" }
   }
 
+  if (normalized === "confirmed") {
+    return { label: "Confirmed", className: "bg-[#7c3aed] text-white" }
+  }
+
+  if (normalized === "cancelled" || normalized === "canceled") {
+    return {
+      label: "Cancelled",
+      className: "border border-rose-400/50 bg-rose-500/10 text-rose-300",
+    }
+  }
+
   return {
-    label: status || "Pending",
+    label: value || "Pending",
     className: "border border-amber-400/50 bg-amber-400/10 text-amber-300",
   }
 }
 
-export function MyEquipmentRentalView({ rentals = sampleRentals }) {
+export function MyEquipmentRentalView({ rentals = [] }) {
+  const rentalList = Array.isArray(rentals) ? rentals : []
   const [filterOpen, setFilterOpen] = useState(false)
   const [filter, setFilter] = useState("All Rentals")
+  const [page, setPage] = useState(1)
 
-  const visibleRentals =
+  const filteredRentals =
     filter === "All Rentals"
-      ? rentals
-      : rentals.filter((rental) => rental.bookingStatus === filter)
+      ? rentalList
+      : rentalList.filter((rental) => {
+          const booking = getBookingStatus(
+            rental.bookingStatus,
+            rental.paymentStatus
+          )
+
+          return booking.label.toLowerCase() === filter.toLowerCase()
+        })
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredRentals.length / RENTALS_PER_PAGE)
+  )
+  const currentPage = Math.min(Math.max(page, 1), totalPages)
+  const startIndex = (currentPage - 1) * RENTALS_PER_PAGE
+  const visibleRentals = filteredRentals.slice(
+    startIndex,
+    startIndex + RENTALS_PER_PAGE
+  )
+  const endIndex = Math.min(
+    startIndex + RENTALS_PER_PAGE,
+    filteredRentals.length
+  )
 
   const handleFilter = (option) => {
     setFilter(option)
+    setPage(1)
     setFilterOpen(false)
 
     if (option !== "All Rentals") {
@@ -199,81 +198,112 @@ export function MyEquipmentRentalView({ rentals = sampleRentals }) {
             </thead>
 
             <tbody>
-              {visibleRentals.map((rental) => {
-                const payment = getPaymentStatus(rental.paymentStatus)
-                const booking = getBookingStatus(rental.bookingStatus)
-
-                return (
-                  <tr
-                    key={rental._id ?? rental.equipment}
-                    className="border-b border-white/5 last:border-b-0"
+              {visibleRentals.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="px-4 py-10 text-center text-[11.5px] text-white/40"
                   >
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-2.5">
-                        <UserAvatar
-                          name={rental.customer.name}
-                          image={rental.customer.image}
-                          size={30}
-                        />
-                        <span className="text-[11.5px] font-medium whitespace-nowrap text-white">
-                          {rental.customer.name}
+                    No rentals found.
+                  </td>
+                </tr>
+              ) : (
+                visibleRentals.map((rental) => {
+                  const payment = getPaymentStatus(rental.paymentStatus)
+                  const booking = getBookingStatus(
+                    rental.bookingStatus,
+                    rental.paymentStatus
+                  )
+                  const customerName =
+                    rental.applicantName ||
+                    rental.customer?.name ||
+                    rental.email ||
+                    "Customer"
+
+                  return (
+                    <tr
+                      key={rental._id ?? rental.equipmentName}
+                      className="border-b border-white/5 last:border-b-0"
+                    >
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <UserAvatar
+                            name={customerName}
+                            image={rental.customer?.image}
+                            size={30}
+                          />
+                          <span className="min-w-0">
+                            <span className="block max-w-[180px] truncate text-[11.5px] font-medium whitespace-nowrap text-white">
+                              {customerName}
+                            </span>
+                            {rental.email ? (
+                              <span className="block max-w-[180px] truncate text-[9.5px] text-white/35">
+                                {rental.email}
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-3.5 text-[11.5px] whitespace-nowrap text-white/80">
+                        {rental.equipmentName || rental.equipment || "—"}
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <span className="block text-[11px] font-medium whitespace-nowrap text-white/80">
+                          {rental.startDate || "—"} - {rental.endDate || "—"}
                         </span>
-                      </div>
-                    </td>
+                        <span className="mt-0.5 block text-[9.5px] text-white/35">
+                          ({rental.days ?? "—"} days)
+                        </span>
+                      </td>
 
-                    <td className="px-4 py-3.5 text-[11.5px] whitespace-nowrap text-white/80">
-                      {rental.equipment}
-                    </td>
+                      <td className="px-4 py-3.5 text-[11.5px] text-white/70">
+                        {rental.quantity ?? "—"}
+                      </td>
 
-                    <td className="px-4 py-3.5">
-                      <span className="block text-[11px] font-medium whitespace-nowrap text-white/80">
-                        {rental.startDate} - {rental.endDate}
-                      </span>
-                      <span className="mt-0.5 block text-[9.5px] text-white/35">
-                        ({rental.days} days)
-                      </span>
-                    </td>
+                      <td className="px-4 py-3.5 text-[11.5px] font-semibold whitespace-nowrap text-white">
+                        {formatPrice(rental.rentalPrice ?? rental.amount ?? 0)}
+                      </td>
 
-                    <td className="px-4 py-3.5 text-[11.5px] text-white/70">
-                      {rental.quantity}
-                    </td>
+                      <td className="px-4 py-3.5">
+                        <span
+                          className={cn(
+                            "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
+                            payment.className
+                          )}
+                        >
+                          {payment.label}
+                        </span>
+                      </td>
 
-                    <td className="px-4 py-3.5 text-[11.5px] font-semibold whitespace-nowrap text-white">
-                      {formatPrice(rental.amount)}
-                    </td>
-
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={cn(
-                          "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
-                          payment.className
-                        )}
-                      >
-                        {payment.label}
-                      </span>
-                    </td>
-
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={cn(
-                          "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
-                          booking.className
-                        )}
-                      >
-                        {booking.label}
-                      </span>
-                    </td>
-                  </tr>
-                )
-              })}
+                      <td className="px-4 py-3.5">
+                        <span
+                          className={cn(
+                            "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
+                            booking.className
+                          )}
+                        >
+                          {booking.label}
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
             </tbody>
           </table>
         </div>
 
         <DashboardPagination
-          page={1}
-          totalPages={1}
-          summary={`Showing 1 – ${visibleRentals.length} of ${visibleRentals.length} rentals`}
+          page={currentPage}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          summary={
+            filteredRentals.length === 0
+              ? "No rentals found"
+              : `Showing ${startIndex + 1} – ${endIndex} of ${filteredRentals.length} rentals`
+          }
         />
       </section>
     </div>

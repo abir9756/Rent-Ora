@@ -41,7 +41,7 @@ export function HowItWorks() {
         <SectionHeading
           title="How It Works"
           description="Renting equipment is easier than ever."
-          action={{ label: "Learn More", href: "#how-it-works" }}
+          action={{ label: "Learn More", href: "/how-it-works" }}
           actionVariant="button"
         />
 

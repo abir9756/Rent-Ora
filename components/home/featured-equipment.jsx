@@ -23,6 +23,7 @@ export async function FeaturedEquipment() {
         image: getEquipmentImage(item),
         fallbackSrc: getFallbackEquipmentImage(item.category),
         alt: item.equipmentName,
+        rentalType: item.rentalType,
         href: `/all-equipment/${item._id}`,
       }))
     }

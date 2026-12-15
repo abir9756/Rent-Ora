@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation"
 
 import { OwnerDashboard } from "@/components/dashboard/owner/owner-dashboard"
-import { getEquipment } from "@/lib/api/allEquipment"
 import { dashboardPath } from "@/lib/dashboard-routes"
 import { requireDashboardUser, toDashboardUser } from "@/lib/dashboard-session"
+import { getOwnerEquipment, getOwnerRentals } from "@/lib/owner-data"
 
 export const dynamic = "force-dynamic"
 
@@ -14,17 +14,8 @@ export default async function OwnerDashboardPage() {
     redirect(dashboardPath(user.role))
   }
 
-  let equipment = []
+  const equipment = await getOwnerEquipment(user.email)
+  const rentals = await getOwnerRentals(equipment)
 
-  try {
-    const data = await getEquipment("")
-
-    if (Array.isArray(data)) {
-      equipment = data
-    }
-  } catch {
-    equipment = []
-  }
-
-  return <OwnerDashboard user={user} equipment={equipment} />
+  return <OwnerDashboard user={user} equipment={equipment} rentals={rentals} />
 }

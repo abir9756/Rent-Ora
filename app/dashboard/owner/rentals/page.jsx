@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { MyEquipmentRentalView } from "@/components/dashboard/owner/my-equipment-rental-view"
 import { dashboardPath } from "@/lib/dashboard-routes"
 import { requireDashboardUser, toDashboardUser } from "@/lib/dashboard-session"
+import { getOwnerEquipment, getOwnerRentals } from "@/lib/owner-data"
 
 export const dynamic = "force-dynamic"
 
@@ -18,5 +19,8 @@ export default async function MyEquipmentRentalPage() {
     redirect(dashboardPath(user.role))
   }
 
-  return <MyEquipmentRentalView />
+  const equipment = await getOwnerEquipment(user.email)
+  const rentals = await getOwnerRentals(equipment)
+
+  return <MyEquipmentRentalView rentals={rentals} />
 }

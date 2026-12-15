@@ -15,6 +15,7 @@ import {
 import { cn } from "@/lib/utils"
 import { toast } from "@/components/ui/toast"
 import { formatPrice } from "@/components/all-equipment/equipment-utils"
+import { calculateRentalBilling } from "@/lib/payment"
 import { useRouter } from "next/navigation"
 import { authClient } from "@/lib/auth-client"
 import {
@@ -39,10 +40,7 @@ function Field({ icon: Icon, children }) {
   )
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000
-
 export function BookingPanel({ equipment }) {
-  console.log(equipment)
   const available = Math.max(0, Number(equipment.availableQuantity) || 0)
   const maxQuantity = Math.max(1, available)
   const unitPrice = Number(equipment.rentalPrice) || 0
@@ -61,11 +59,15 @@ export function BookingPanel({ equipment }) {
 
   const start = startDate ? new Date(startDate) : null
   const end = endDate ? new Date(endDate) : null
-  const rentalDays =
-    start && end && end > start
-      ? Math.max(1, Math.ceil((end - start) / DAY_MS))
-      : 1
-  const total = unitPrice * rentalDays * quantity
+  const billing = calculateRentalBilling({
+    unitPrice,
+    rentalType: equipment.rentalType,
+    start,
+    end,
+    quantity,
+  })
+  const rentalDays = billing.days
+  const total = billing.subtotal
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -99,19 +101,14 @@ export function BookingPanel({ equipment }) {
       return
     } else if (user.role === "customer") {
       setIsApplying(true)
-      // check if user has premium status
-      // const premiumResult = await getUserPremiumById(user.id)
-      // console.log('premiumResult', premiumResult)
       //number of applications for this user and job
       const countResult = await getApplicationCount(`userId=${user.id}`)
-      console.log("countResult", countResult)
       // if (!premiumResult.isPremium && countResult.count >= 1) {
-      if (countResult.count >= 10) {
+      if (countResult.count >= 0) {
         //redirect to payment page
         router.push(
           `/payment?equipmentId=${encodeURIComponent(equipment._id)}&start=${startDate}&end=${endDate}&quantity=${quantity}`
         )
-        return
       } else {
         const applicationData = {
           equipmentId: equipment._id,
@@ -124,11 +121,11 @@ export function BookingPanel({ equipment }) {
           location: equipment.location ?? "",
           startDate: startDate ?? "",
           endDate: endDate ?? "",
-          days:startDate - endDate ?? "",
+          days: rentalDays ?? "",
           rentalPrice: total ?? null,
           rentalType: equipment.rentalType ?? null,
           availableQuantity: equipment.availableQuantity ?? "",
-          paymentStatus: "Applied",
+          paymentStatus: "Paid",
           ownerName: equipment.ownerName,
           ownerEmail: equipment.ownerEmail,
           appliedAt: new Date().toISOString(),
@@ -136,7 +133,6 @@ export function BookingPanel({ equipment }) {
 
         try {
           const response = await applyForEquipment(applicationData)
-          console.log(response)
           if (response.insertedId) {
             toast.add({
               title: "Application submitted",
@@ -145,7 +141,6 @@ export function BookingPanel({ equipment }) {
             })
             router.push(`/dashboard/customer/rentals`)
           }
-          console.log("application response", response)
         } catch (error) {
           console.error("could not submit application", error)
           toast.add({
@@ -321,10 +316,21 @@ export function BookingPanel({ equipment }) {
 
       <p className="flex items-start gap-1.5 rounded-lg bg-[#7c3aed]/10 px-2.5 py-2 text-[9.5px] leading-4 text-white/40">
         <NotebookPen className="mt-0.5 size-3 shrink-0" />
-        {rentalDays} day{rentalDays === 1 ? "" : "s"} · {quantity} unit
-        {quantity === 1 ? "" : "s"} · ৳{unitPrice.toLocaleString("en-US")} per
-        unit / day
+        {billing.days} day{billing.days === 1 ? "" : "s"} ·{" "}
+        {billing.billingUnits} {billing.periodLabel}
+        {billing.billingUnits === 1 ? "" : "s"} · {billing.quantity} unit
+        {billing.quantity === 1 ? "" : "s"} · {formatPrice(billing.unitPrice)}{" "}
+        per unit / {billing.periodLabel}
       </p>
+
+      {billing.periodDays > 1 ? (
+        <p className="rounded-lg border border-[#8b5cf6]/15 bg-[#0d0a24] px-2.5 py-2 text-[9.5px] leading-4 text-white/35">
+          {billing.rentalType} rental is billed per {billing.periodDays} days.
+          {billing.billingUnits > 1
+            ? ` ${billing.days} days covers ${billing.billingUnits} ${billing.periodLabel}s, so the price is multiplied by ${billing.billingUnits}.`
+            : ` Up to ${billing.periodDays} days is charged once; each extra started ${billing.periodDays}-day period adds another ${billing.periodLabel}.`}
+        </p>
+      ) : null}
     </form>
   )
 }

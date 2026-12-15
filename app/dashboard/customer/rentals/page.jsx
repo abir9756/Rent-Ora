@@ -13,12 +13,23 @@ export const metadata = {
 }
 
 export default async function CustomerRentalsPage() {
-   const application = await getApplications()
   const user = toDashboardUser(await requireDashboardUser())
 
   if (user.role !== "customer") {
     redirect(dashboardPath(user.role))
   }
 
-  return <MyRentalsView application={application}/>
+  let application = []
+
+  try {
+    const data = await getApplications({ userId: user.id })
+
+    if (Array.isArray(data)) {
+      application = data
+    }
+  } catch {
+    application = []
+  }
+
+  return <MyRentalsView application={application} />
 }

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { ArrowRight, Heart, MapPin, Star } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { getRentalPeriodLabel } from "@/lib/payment"
 import { useFavorites } from "@/lib/favorites"
 import { EquipmentImage } from "@/components/all-equipment/equipment-image"
 import {
@@ -125,7 +126,7 @@ export function EquipmentListingCard({ item, view = "grid" }) {
             <p className="text-[19px] leading-none font-bold text-white">
               {formatPrice(item.rentalPrice)}
               <span className="ml-1 text-[10.5px] font-normal text-white/40">
-                / day
+                / {getRentalPeriodLabel(item.rentalType)}
               </span>
             </p>
 

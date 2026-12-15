@@ -16,7 +16,7 @@ export function DashboardPagination({
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/5 px-4 py-3.5">
       <p className="text-[11px] text-white/40">{summary}</p>
 
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-center gap-1">
         <button
           type="button"
           onClick={() => onPageChange?.(page - 1)}

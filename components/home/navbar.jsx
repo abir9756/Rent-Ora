@@ -1,9 +1,10 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import {
+  ArrowRight,
   Search,
   Menu,
   X,
@@ -32,7 +33,28 @@ export default function Navbar() {
   const { data: session } = authClient.useSession()
   const user = session?.user ?? null
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [query, setQuery] = useState("")
+  const searchRef = useRef(null)
   const pathname = usePathname()
+  const router = useRouter()
+
+  // Dismiss the expanded search field when clicking outside of it.
+  useEffect(() => {
+    if (!searchOpen) {
+      return
+    }
+
+    const handlePointerDown = (event) => {
+      if (searchRef.current && !searchRef.current.contains(event.target)) {
+        setSearchOpen(false)
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown)
+
+    return () => document.removeEventListener("mousedown", handlePointerDown)
+  }, [searchOpen])
 
   const isActive = (href) =>
     pathname === href ||
@@ -51,6 +73,29 @@ export default function Navbar() {
 
   const handleSignOut = async () => {
     await authClient.signOut()
+  }
+
+  const handleSearchSubmit = (event) => {
+    event.preventDefault()
+
+    const term = query.trim()
+
+    setSearchOpen(false)
+    setMobileMenuOpen(false)
+    router.push(
+      term
+        ? `/all-equipment?search=${encodeURIComponent(term)}`
+        : "/all-equipment"
+    )
+  }
+
+  const openSearch = () => {
+    const currentSearch = new URLSearchParams(window.location.search).get(
+      "search"
+    )
+
+    setQuery(currentSearch ?? "")
+    setSearchOpen(true)
   }
 
   return (
@@ -99,7 +144,7 @@ export default function Navbar() {
             <h1 className="text-xl font-extrabold tracking-tight text-white">
               RENTORA
             </h1>
-            <p className="hidden text-[10px] tracking-wide text-gray-400 sm:block">
+            <p className="hidden text-[10px] tracking-wide text-gray-400 lg:block">
               Access equipment. Unlock possibilities.
             </p>
           </div>
@@ -130,13 +175,58 @@ export default function Navbar() {
 
         {/* Right Actions */}
         <div className="hidden items-center gap-4 md:flex">
-          <Link
-            href="/all-equipment"
-            aria-label="Search equipment"
-            className="rounded-full p-2 text-white transition hover:bg-white/10 hover:text-purple-400"
-          >
-            <Search size={21} />
-          </Link>
+          {searchOpen ? (
+            <form
+              ref={searchRef}
+              onSubmit={handleSearchSubmit}
+              className="flex items-center gap-1.5 rounded-full border border-purple-500/40 bg-white/5 py-1 pr-1 pl-3"
+            >
+              <Search size={16} className="shrink-0 text-purple-300" />
+
+              <input
+                type="search"
+                name="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    setSearchOpen(false)
+                  }
+                }}
+                autoFocus
+                placeholder="Search equipment..."
+                aria-label="Search equipment"
+                className="w-[140px] bg-transparent text-sm text-white outline-none placeholder:text-white/30 lg:w-[220px]"
+              />
+
+              <button
+                type="submit"
+                aria-label="Submit search"
+                className="grid size-7 shrink-0 place-items-center rounded-full bg-purple-600 text-white transition hover:bg-purple-500"
+              >
+                <ArrowRight size={15} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                aria-label="Close search"
+                className="grid size-7 shrink-0 place-items-center rounded-full text-white/50 transition hover:bg-white/10 hover:text-white"
+              >
+                <X size={15} />
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={openSearch}
+              aria-label="Open search"
+              aria-expanded={searchOpen}
+              className="rounded-full p-2 text-white transition hover:bg-white/10 hover:text-purple-400"
+            >
+              <Search size={21} />
+            </button>
+          )}
 
           {user ? (
             <UserMenu user={{ ...user, role }} />
@@ -162,7 +252,7 @@ export default function Navbar() {
         {/* Mobile Menu Button */}
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="rounded-lg p-2 text-white transition hover:bg-white/10 md:hidden"
+          className="rounded-lg p-2 text-white transition hover:bg-white/10 lg:hidden"
           aria-label="Toggle navigation menu"
           aria-expanded={mobileMenuOpen}
         >
@@ -172,7 +262,7 @@ export default function Navbar() {
 
       {/* Mobile Navigation */}
       {mobileMenuOpen && (
-        <div className="border-t border-white/10 bg-[#0B0E2A] px-5 py-5 shadow-2xl md:hidden">
+        <div className="max-h-[calc(100svh-76px)] overflow-y-auto border-t border-white/10 bg-[#0B0E2A] px-5 py-5 shadow-2xl lg:hidden">
           <div className="flex flex-col gap-2">
             {navItems.map((item) => (
               <Link
@@ -191,14 +281,30 @@ export default function Navbar() {
 
             <div className="my-2 border-t border-white/10" />
 
-            <Link
-              href="/all-equipment"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-gray-300 hover:bg-white/5"
+            <form
+              onSubmit={handleSearchSubmit}
+              className="flex items-center gap-2.5 rounded-lg border border-white/10 bg-white/5 py-2 pr-2 pl-4"
             >
-              <Search size={18} />
-              Search Equipment
-            </Link>
+              <Search size={18} className="shrink-0 text-purple-300" />
+
+              <input
+                type="search"
+                name="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search equipment..."
+                aria-label="Search equipment"
+                className="w-full bg-transparent text-sm text-white outline-none placeholder:text-white/35"
+              />
+
+              <button
+                type="submit"
+                aria-label="Search"
+                className="grid size-8 shrink-0 place-items-center rounded-md bg-purple-600 text-white transition hover:bg-purple-500"
+              >
+                <ArrowRight size={16} />
+              </button>
+            </form>
 
             {user ? (
               <>

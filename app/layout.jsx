@@ -4,6 +4,7 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 import Navbar from "@/components/home/navbar"
+import { Toaster } from "@/components/ui/toast"
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -38,6 +39,8 @@ export default function RootLayout({ children }) {
         <Navbar />
 
         <ThemeProvider>{children}</ThemeProvider>
+      <Toaster />
+
       </body>
     </html>
   )

@@ -21,7 +21,7 @@ export function CtaBanner() {
             <Handshake className="size-5" />
           </span>
 
-          <div className="md:max-w-xl">
+          <div className="min-w-0 md:max-w-xl">
             <h2 className="text-[23px] leading-tight font-semibold tracking-tight text-white sm:text-[25px]">
               Ready to Rent Your Next Equipment?
             </h2>
@@ -31,7 +31,7 @@ export function CtaBanner() {
           </div>
 
           <Link
-            href="/register"
+            href="/signUp"
             className="group inline-flex w-fit items-center gap-2 rounded-full bg-[#c4b5fd] px-5 py-2 text-[12px] font-semibold text-[#2e1065] shadow-lg shadow-purple-950/30 transition hover:bg-white md:ml-4"
           >
             Get Started

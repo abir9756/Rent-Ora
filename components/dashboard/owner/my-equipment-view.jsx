@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { getRentalPeriodLabel } from "@/lib/payment"
 import { toast } from "@/components/ui/toast"
 import { DashboardPagination } from "@/components/dashboard/shared/dashboard-pagination"
 import { UpdateEquipmentDialog } from "@/components/dashboard/owner/update-equipment-dialog"
@@ -79,6 +80,8 @@ function ActionButton({ icon: Icon, label, className, onClick, href }) {
   )
 }
 
+const EQUIPMENT_PER_PAGE = 5
+
 export function MyEquipmentView() {
   // Authentication
   const { data: session, isPending: sessionLoading } = authClient.useSession()
@@ -87,6 +90,7 @@ export function MyEquipmentView() {
   const [equipment, setEquipment] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [page, setPage] = useState(1)
 
   // Update dialog state
   const [updateOpen, setUpdateOpen] = useState(false)
@@ -209,6 +213,18 @@ export function MyEquipmentView() {
     )
   }
 
+  const totalPages = Math.max(
+    1,
+    Math.ceil(equipment.length / EQUIPMENT_PER_PAGE)
+  )
+  const currentPage = Math.min(Math.max(page, 1), totalPages)
+  const startIndex = (currentPage - 1) * EQUIPMENT_PER_PAGE
+  const visibleEquipment = equipment.slice(
+    startIndex,
+    startIndex + EQUIPMENT_PER_PAGE
+  )
+  const endIndex = Math.min(startIndex + EQUIPMENT_PER_PAGE, equipment.length)
+
   // Main UI
   return (
     <div className="flex flex-col gap-4 pb-6">
@@ -323,7 +339,7 @@ export function MyEquipmentView() {
                 </thead>
 
                 <tbody>
-                  {equipment.map((item) => {
+                  {visibleEquipment.map((item) => {
                     const category = getCategoryMeta(item.category)
                     const status = getListingStatus(item.status)
 
@@ -372,7 +388,7 @@ export function MyEquipmentView() {
                           {formatPrice(item.rentalPrice)}
 
                           <span className="ml-1 text-[10px] font-normal text-white/35">
-                            / day
+                            / {getRentalPeriodLabel(item.rentalType)}
                           </span>
                         </td>
 
@@ -427,9 +443,10 @@ export function MyEquipmentView() {
 
             {/* Pagination */}
             <DashboardPagination
-              page={1}
-              totalPages={1}
-              summary={`Showing 1 – ${equipment.length} of ${equipment.length} equipment`}
+              page={currentPage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+              summary={`Showing ${startIndex + 1} – ${endIndex} of ${equipment.length} equipment`}
             />
           </>
         )}

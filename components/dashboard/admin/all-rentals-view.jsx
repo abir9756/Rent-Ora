@@ -1,5 +1,7 @@
 "use client"
 
+import { useState } from "react"
+import Link from "next/link"
 import { Download, Eye } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -12,118 +14,84 @@ import {
   getFallbackEquipmentImage,
 } from "@/components/all-equipment/equipment-utils"
 
-const rentals = [
-  {
-    _id: "admin-rental-1",
-    customer: {
-      name: "Abir Hasan",
-      image:
-        "https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=80",
-    },
-    owner: "Tech Solutions",
-    equipment: {
-      equipmentName: "Excavator X200",
-      category: "Construction Equipment",
-    },
-    startDate: "Dec 10",
-    endDate: "15, 2025",
-    days: 5,
-    amount: 600,
-    paymentStatus: "Paid",
-    bookingStatus: "Active",
-  },
-  {
-    _id: "admin-rental-2",
-    customer: {
-      name: "Sarah Ahmed",
-      image:
-        "https://images.pexels.com/photos/415829/pexels-photo-415829.jpeg?auto=compress&cs=tinysrgb&w=80",
-    },
-    owner: "BuildPro",
-    equipment: {
-      equipmentName: "Mercedes Benz Truck",
-      category: "Vehicles & Transportation",
-    },
-    startDate: "Dec 12",
-    endDate: "18, 2025",
-    days: 6,
-    amount: 480,
-    paymentStatus: "Pending",
-    bookingStatus: "Pending",
-  },
-  {
-    _id: "admin-rental-3",
-    customer: {
-      name: "Rakib Hossain",
-      image:
-        "https://images.pexels.com/photos/91227/pexels-photo-91227.jpeg?auto=compress&cs=tinysrgb&w=80",
-    },
-    owner: "AgriCenter",
-    equipment: {
-      equipmentName: "John Deere Tractor",
-      category: "Agriculture Equipment",
-    },
-    startDate: "Dec 13",
-    endDate: "17, 2025",
-    days: 4,
-    amount: 280,
-    paymentStatus: "Paid",
-    bookingStatus: "Completed",
-  },
-  {
-    _id: "admin-rental-4",
-    customer: {
-      name: "Nusrat Jahan",
-      image:
-        "https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=80",
-    },
-    owner: "ProEquip",
-    equipment: {
-      equipmentName: "Isuzu Truck",
-      category: "Vehicles & Transportation",
-    },
-    startDate: "Dec 14",
-    endDate: "18, 2025",
-    days: 2,
-    amount: 200,
-    paymentStatus: "Paid",
-    bookingStatus: "Active",
-  },
-  {
-    _id: "admin-rental-5",
-    customer: {
-      name: "Tanvir Islam",
-      image:
-        "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=80",
-    },
-    owner: "Tech Solutions",
-    equipment: {
-      equipmentName: "Honda Generator",
-      category: "Electronics",
-    },
-    startDate: "Dec 15",
-    endDate: "20, 2025",
-    days: 5,
-    amount: 300,
-    paymentStatus: "Failed",
-    bookingStatus: "Cancelled",
-  },
-]
+const RENTALS_PER_PAGE = 5
 
-const paymentStyles = {
-  Paid: "bg-emerald-500 text-white",
-  Pending: "border border-amber-400/60 bg-amber-400/10 text-amber-300",
-  Failed: "bg-rose-500 text-white",
+function isPaid(status) {
+  const normalized = String(status ?? "").toLowerCase()
+
+  return normalized === "paid" || normalized === "confirmed"
 }
 
-const bookingStyles = {
-  Active: "bg-[#2563eb] text-white",
-  Pending: "border border-amber-400/60 bg-amber-400/10 text-amber-300",
-  Completed: "bg-[#7c3aed] text-white",
-  Cancelled: "bg-rose-500 text-white",
+function getPaymentStatus(status) {
+  const normalized = String(status ?? "").toLowerCase()
+
+  if (normalized === "paid" || normalized === "confirmed") {
+    return {
+      label: normalized === "confirmed" ? "Confirmed" : "Paid",
+      className: "bg-emerald-500 text-white",
+    }
+  }
+
+  if (
+    normalized === "failed" ||
+    normalized === "expired" ||
+    normalized === "cancelled" ||
+    normalized === "canceled"
+  ) {
+    return {
+      label: status,
+      className: "bg-rose-500 text-white",
+    }
+  }
+
+  return {
+    label: status || "Pending",
+    className: "border border-amber-400/60 bg-amber-400/10 text-amber-300",
+  }
 }
 
-export function AllRentalsView() {
+function getBookingStatus(status, paymentStatus) {
+  const value = status || (isPaid(paymentStatus) ? "Confirmed" : "Pending")
+  const normalized = String(value).toLowerCase()
+
+  if (normalized === "active") {
+    return { label: "Active", className: "bg-[#2563eb] text-white" }
+  }
+
+  if (normalized === "completed") {
+    return { label: "Completed", className: "bg-[#7c3aed] text-white" }
+  }
+
+  if (normalized === "confirmed") {
+    return { label: "Confirmed", className: "bg-emerald-500 text-white" }
+  }
+
+  if (normalized === "cancelled" || normalized === "canceled") {
+    return { label: "Cancelled", className: "bg-rose-500 text-white" }
+  }
+
+  return {
+    label: value || "Pending",
+    className: "border border-amber-400/60 bg-amber-400/10 text-amber-300",
+  }
+}
+
+export function AllRentalsView({ rentals = [] }) {
+  const rentalList = Array.isArray(rentals) ? rentals : []
+  const [page, setPage] = useState(1)
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(rentalList.length / RENTALS_PER_PAGE)
+  )
+  const currentPage = Math.min(Math.max(page, 1), totalPages)
+  const startIndex = (currentPage - 1) * RENTALS_PER_PAGE
+  const visibleRentals = rentalList.slice(
+    startIndex,
+    startIndex + RENTALS_PER_PAGE
+  )
+  const endIndex = Math.min(startIndex + RENTALS_PER_PAGE, rentalList.length)
+
   return (
     <div className="flex flex-col gap-4 pb-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -163,101 +131,144 @@ export function AllRentalsView() {
             </thead>
 
             <tbody>
-              {rentals.map((rental, index) => (
-                <tr
-                  key={rental._id}
-                  className="border-b border-white/5 last:border-b-0"
-                >
-                  <td className="px-4 py-3.5 text-[11px] text-white/35">
-                    {index + 1}
-                  </td>
-
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-2.5">
-                      <UserAvatar
-                        name={rental.customer.name}
-                        image={rental.customer.image}
-                        size={28}
-                      />
-                      <span className="text-[11.5px] font-medium whitespace-nowrap text-white">
-                        {rental.customer.name}
-                      </span>
-                    </div>
-                  </td>
-
-                  <td className="px-4 py-3.5 text-[11px] whitespace-nowrap text-white/60">
-                    {rental.owner}
-                  </td>
-
-                  <td className="px-4 py-3.5">
-                    <span className="relative block h-10 w-14 overflow-hidden rounded-lg bg-[#12142e]">
-                      <EquipmentImage
-                        src={getEquipmentImage(rental.equipment)}
-                        fallbackSrc={getFallbackEquipmentImage(
-                          rental.equipment.category
-                        )}
-                        alt={rental.equipment.equipmentName}
-                        fill
-                        sizes="56px"
-                        className="object-cover"
-                      />
-                    </span>
-                  </td>
-
-                  <td className="px-4 py-3.5">
-                    <span className="block text-[11px] font-medium whitespace-nowrap text-white/80">
-                      {rental.startDate} – {rental.endDate}
-                    </span>
-                    <span className="mt-0.5 block text-[9.5px] text-white/35">
-                      ({rental.days} days)
-                    </span>
-                  </td>
-
-                  <td className="px-4 py-3.5 text-[11.5px] font-semibold whitespace-nowrap text-white">
-                    {formatPrice(rental.amount)}
-                  </td>
-
-                  <td className="px-4 py-3.5">
-                    <span
-                      className={cn(
-                        "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
-                        paymentStyles[rental.paymentStatus]
-                      )}
-                    >
-                      {rental.paymentStatus}
-                    </span>
-                  </td>
-
-                  <td className="px-4 py-3.5">
-                    <span
-                      className={cn(
-                        "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
-                        bookingStyles[rental.bookingStatus]
-                      )}
-                    >
-                      {rental.bookingStatus}
-                    </span>
-                  </td>
-
-                  <td className="px-4 py-3.5">
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1.5 text-[9.5px] font-semibold text-white/70 transition hover:border-purple-500/50 hover:bg-[#7c3aed]/15 hover:text-white"
-                    >
-                      <Eye className="size-3" />
-                      View
-                    </button>
+              {visibleRentals.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={9}
+                    className="px-4 py-10 text-center text-[11.5px] text-white/40"
+                  >
+                    No rentals found.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                visibleRentals.map((rental, index) => {
+                  const payment = getPaymentStatus(rental.paymentStatus)
+                  const booking = getBookingStatus(
+                    rental.bookingStatus,
+                    rental.paymentStatus
+                  )
+                  const customerName =
+                    rental.customer?.name ||
+                    rental.applicantName ||
+                    rental.email ||
+                    "Customer"
+
+                  return (
+                    <tr
+                      key={rental._id ?? rental.equipmentName}
+                      className="border-b border-white/5 last:border-b-0"
+                    >
+                      <td className="px-4 py-3.5 text-[11px] text-white/35">
+                        {startIndex + index + 1}
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <UserAvatar
+                            name={customerName}
+                            image={rental.customer?.image}
+                            size={28}
+                          />
+                          <span className="min-w-0">
+                            <span className="block max-w-[160px] truncate text-[11.5px] font-medium whitespace-nowrap text-white">
+                              {customerName}
+                            </span>
+                            {rental.customer?.email || rental.email ? (
+                              <span className="block max-w-[160px] truncate text-[9.5px] text-white/35">
+                                {rental.customer?.email || rental.email}
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-3.5 text-[11px] whitespace-nowrap text-white/60">
+                        {rental.ownerName || rental.owner || "—"}
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <span className="relative block h-10 w-14 shrink-0 overflow-hidden rounded-lg bg-[#12142e]">
+                            <EquipmentImage
+                              src={getEquipmentImage(rental)}
+                              fallbackSrc={getFallbackEquipmentImage(
+                                rental.category
+                              )}
+                              alt={rental.equipmentName || "Equipment"}
+                              fill
+                              sizes="56px"
+                              className="object-cover"
+                            />
+                          </span>
+                          <span className="max-w-[150px] truncate text-[11.5px] font-medium text-white/80">
+                            {rental.equipmentName ||
+                              rental.equipment?.equipmentName ||
+                              "—"}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <span className="block text-[11px] font-medium whitespace-nowrap text-white/80">
+                          {rental.startDate || "—"} – {rental.endDate || "—"}
+                        </span>
+                        <span className="mt-0.5 block text-[9.5px] text-white/35">
+                          ({rental.days ?? "—"} days)
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3.5 text-[11.5px] font-semibold whitespace-nowrap text-white">
+                        {formatPrice(rental.rentalPrice ?? rental.amount ?? 0)}
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <span
+                          className={cn(
+                            "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
+                            payment.className
+                          )}
+                        >
+                          {payment.label}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <span
+                          className={cn(
+                            "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
+                            booking.className
+                          )}
+                        >
+                          {booking.label}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <Link
+                          href={`/dashboard/admin/rentals/${rental._id}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1.5 text-[9.5px] font-semibold text-white/70 transition hover:border-purple-500/50 hover:bg-[#7c3aed]/15 hover:text-white"
+                        >
+                          <Eye className="size-3" />
+                          View
+                        </Link>
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
             </tbody>
           </table>
         </div>
 
         <AdminPagination
-          summary="Showing 1–5 of 1,328 rentals"
-          pages={[1, 2, 3, "…", 100]}
-          current={1}
+          page={currentPage}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          summary={
+            rentalList.length === 0
+              ? "Showing 0 of 0 rentals"
+              : `Showing ${startIndex + 1}–${endIndex} of ${rentalList.length} rentals`
+          }
         />
       </section>
     </div>

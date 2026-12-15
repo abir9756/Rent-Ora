@@ -59,10 +59,21 @@ export default async function PaymentPage({ searchParams }) {
   const endDate = end && end > start ? end : new Date(start.getTime() + DAY_MS)
   const quantity = Math.max(1, Number(params.quantity) || 1)
 
+  // When /payment loads an existing rental application, its id lets the
+  // backend mark that exact application as paid.
+  const applicationId =
+    !equipmentId && equipment?._id ? String(equipment._id) : ""
+  const rentalEquipmentId = equipmentId
+    ? String(equipmentId)
+    : equipment?.equipmentId
+      ? String(equipment.equipmentId)
+      : ""
+
   return (
     <PaymentView
       equipment={equipment}
-      email={user?.email ?? ""}
+      equipmentId={rentalEquipmentId}
+      applicationId={applicationId}
       signedIn={Boolean(user)}
       error={error}
       startDate={start.toISOString()}

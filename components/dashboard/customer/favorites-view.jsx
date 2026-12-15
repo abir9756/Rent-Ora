@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { getRentalPeriodLabel } from "@/lib/payment"
 import { toast } from "@/components/ui/toast"
 import { useFavorites } from "@/lib/favorites"
 import { EquipmentImage } from "@/components/all-equipment/equipment-image"
@@ -113,7 +114,7 @@ function FavoriteCard({ item, onRemove }) {
           <p className="shrink-0 text-[19px] leading-none font-bold text-[#c4b5fd]">
             {formatPrice(item.rentalPrice)}
             <span className="ml-1 text-[10px] font-normal text-white/40">
-              /day
+              /{getRentalPeriodLabel(item.rentalType)}
             </span>
           </p>
         </div>

@@ -1,6 +1,6 @@
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight, CalendarDays, MapPin, Play, Search } from "lucide-react"
+import { ArrowRight, Play } from "lucide-react"
 
 const heroImage = "/image/hero-excavator.png"
 
@@ -59,67 +59,9 @@ export function HeroSection() {
             </Link>
           </div>
         </div>
-
-        <SearchBar />
       </div>
     </section>
   )
 }
 
 export default HeroSection
-
-function SearchBar() {
-  return (
-    <form
-      action="#featured"
-      className="mx-auto mt-7 w-full max-w-[1020px] rounded-2xl bg-white p-1.5 shadow-2xl shadow-black/40 md:rounded-full"
-    >
-      <div className="grid gap-1 md:grid-cols-[1.5fr_1fr_1fr_auto] md:items-center">
-        <label className="flex items-center gap-3 rounded-xl px-4 py-2.5 md:rounded-full">
-          <Search className="size-4 shrink-0 text-slate-400" />
-          <span className="sr-only">Search equipment</span>
-          <input
-            name="q"
-            placeholder="Search equipment..."
-            className="w-full bg-transparent text-[13px] text-slate-900 outline-none placeholder:text-slate-400"
-          />
-        </label>
-
-        <label className="flex items-center gap-3 rounded-xl border-t border-slate-100 px-4 py-2.5 md:rounded-none md:border-t-0 md:border-l md:border-slate-200">
-          <MapPin className="size-4 shrink-0 text-[#7c3aed]" />
-          <span className="flex-1">
-            <span className="block text-[10px] leading-3 text-slate-400">
-              Location
-            </span>
-            <input
-              name="location"
-              defaultValue="Dhaka, BD"
-              className="w-full bg-transparent text-[13px] font-medium text-slate-900 outline-none"
-            />
-          </span>
-        </label>
-
-        <label className="flex items-center gap-3 rounded-xl border-t border-slate-100 px-4 py-2.5 md:rounded-none md:border-t-0 md:border-l md:border-slate-200">
-          <CalendarDays className="size-4 shrink-0 text-[#7c3aed]" />
-          <span className="flex-1">
-            <span className="block text-[10px] leading-3 text-slate-400">
-              Rental Period
-            </span>
-            <input
-              name="date"
-              placeholder="Select Dates"
-              className="w-full bg-transparent text-[13px] font-medium text-slate-900 outline-none placeholder:text-slate-400"
-            />
-          </span>
-        </label>
-
-        <button
-          type="submit"
-          className="mt-1 rounded-xl bg-[#7c3aed] px-8 py-3 text-[13px] font-semibold text-white transition hover:bg-[#8b5cf6] md:mt-0 md:mr-1 md:rounded-full"
-        >
-          Search
-        </button>
-      </div>
-    </form>
-  )
-}

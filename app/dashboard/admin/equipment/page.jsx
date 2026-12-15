@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 
 import { AllEquipmentView } from "@/components/dashboard/admin/all-equipment-view"
+import { getEquipment } from "@/lib/api/allEquipment"
 import { dashboardPath } from "@/lib/dashboard-routes"
 import { requireDashboardUser, toDashboardUser } from "@/lib/dashboard-session"
 
@@ -18,5 +19,17 @@ export default async function AdminEquipmentPage() {
     redirect(dashboardPath(user.role))
   }
 
-  return <AllEquipmentView />
+  let equipment = []
+
+  try {
+    const data = await getEquipment("")
+
+    if (Array.isArray(data)) {
+      equipment = data
+    }
+  } catch {
+    equipment = []
+  }
+
+  return <AllEquipmentView equipment={equipment} />
 }

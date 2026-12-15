@@ -3,6 +3,7 @@
 import { useState } from "react"
 
 import { cn } from "@/lib/utils"
+import { getRentalPeriodLabel } from "@/lib/payment"
 import {
   formatPrice,
   getCategoryMeta,
@@ -28,7 +29,7 @@ export function DetailTabs({ equipment }) {
     { label: "Rental Type", value: equipment.rentalType },
     {
       label: "Rental Price",
-      value: `${formatPrice(equipment.rentalPrice)} / day`,
+      value: `${formatPrice(equipment.rentalPrice)} / ${getRentalPeriodLabel(equipment.rentalType)}`,
     },
   ].filter((item) => item.value)
 

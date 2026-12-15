@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { getRentalPeriodLabel } from "@/lib/payment"
 import { useFavorites } from "@/lib/favorites"
 import { EquipmentImage } from "@/components/all-equipment/equipment-image"
 import {
@@ -31,16 +32,20 @@ const rentalTypes = ["Daily", "Weekly", "Monthly"]
 
 function InfoRow({ icon: Icon, label, children }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-start gap-3 sm:items-center">
       <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#7c3aed]/15 text-[#c4b5fd]">
         <Icon className="size-4" />
       </span>
-      <span className="w-[120px] shrink-0 text-[11.5px] text-white/45">
-        {label}
-      </span>
-      <span className="min-w-0 flex-1 text-[12px] font-medium text-white">
-        {children}
-      </span>
+
+      <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+        <span className="block text-[10px] text-white/45 sm:w-[120px] sm:shrink-0 sm:text-[11.5px]">
+          {label}
+        </span>
+
+        <span className="mt-0.5 block min-w-0 text-[12px] font-medium break-words text-white sm:mt-0 sm:flex-1">
+          {children}
+        </span>
+      </div>
     </div>
   )
 }
@@ -151,7 +156,7 @@ export function EquipmentDetailView({ equipment, breadcrumb }) {
               <p className="mt-3 text-[27px] leading-none font-bold text-[#c4b5fd]">
                 {formatPrice(equipment.rentalPrice)}
                 <span className="ml-2 text-[12px] font-normal text-white/40">
-                  / day
+                  / {getRentalPeriodLabel(activeRentalType)}
                 </span>
               </p>
 

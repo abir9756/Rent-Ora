@@ -3,8 +3,6 @@ import Link from "next/link"
 
 import { BrandLogo } from "@/components/home/brand-logo"
 
-
-
 const socialLinks = [
   { label: "Facebook", href: "#", icon: FacebookIcon },
   { label: "Twitter", href: "#", icon: TwitterIcon },
@@ -36,8 +34,6 @@ export function Footer() {
             </p>
           </div>
 
-          
-
           <div className="flex items-center gap-4">
             {socialLinks.map((social) => {
               const Icon = social.icon
@@ -57,7 +53,7 @@ export function Footer() {
         </div>
 
         <div className="mt-4 border-t border-white/5 pt-3">
-          <p className="text-right text-[11px] text-white/35">
+          <p className="text-center text-[11px] text-white/35 sm:text-right">
             © 2025 RENTORA. All rights reserved.
           </p>
         </div>

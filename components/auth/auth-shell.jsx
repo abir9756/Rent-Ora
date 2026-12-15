@@ -35,7 +35,7 @@ export function AuthShell({ variant, children }) {
         <Showcase variant={variant} />
 
         <section className="flex flex-col p-4 sm:p-6 lg:p-7">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <BrandLogo className="lg:hidden" />
 
             <p className="ml-auto text-[11.5px] text-white/55">

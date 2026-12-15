@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
 import Link from "next/link"
-import { redirect } from "next/navigation"
+import {  useRouter } from "next/navigation"
 import { authClient } from "@/lib/auth-client"
 import { toast } from "@/components/ui/toast"
 import { FcGoogle } from "react-icons/fc"
@@ -29,6 +29,7 @@ export default function Login() {
 
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
+  const router = useRouter()
 
   const handleSignIn = async (e) => {
     e.preventDefault()
@@ -47,7 +48,7 @@ export default function Login() {
           timeZone: "Asia/Dhaka",
         }),
       })
-      redirect("/")
+      router.push("/")
     }
     if (error) {
       console.error(error)

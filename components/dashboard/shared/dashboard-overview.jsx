@@ -22,14 +22,31 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 })
 
-function formatRentalWindow(createdAt) {
-  const start = new Date(createdAt ?? "")
+function getRentalDate(item) {
+  const value = item?.paidAt ?? item?.appliedAt ?? item?.createdAt
+  const time = new Date(value ?? "").getTime()
 
-  if (Number.isNaN(start.getTime())) {
+  return Number.isNaN(time) ? 0 : time
+}
+
+function formatRentalWindow(item) {
+  if (item?.startDate) {
+    const start = new Date(item.startDate)
+    const end = new Date(item.endDate ?? item.startDate)
+
+    if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())) {
+      return `${dateFormatter.format(start)} - ${dateFormatter.format(end)}`
+    }
+  }
+
+  const time = getRentalDate(item)
+
+  if (!time) {
     return "Recently"
   }
 
-  const end = new Date(start.getTime() + 5 * 24 * 60 * 60 * 1000)
+  const start = new Date(time)
+  const end = new Date(time + 5 * 24 * 60 * 60 * 1000)
   return `${dateFormatter.format(start)} - ${dateFormatter.format(end)}`
 }
 
@@ -41,11 +58,13 @@ export function DashboardOverview({
   cta = {},
   stats = [],
   promo = {},
+  recentHref = "/all-equipment",
+  showRenter = true,
 }) {
   const firstName = user.name?.trim().split(/\s+/)[0] || "there"
 
   const recentRentals = [...equipment]
-    .sort((a, b) => new Date(b.createdAt ?? 0) - new Date(a.createdAt ?? 0))
+    .sort((a, b) => getRentalDate(b) - getRentalDate(a))
     .slice(0, 3)
 
   const handleSoon = (label) => {
@@ -104,7 +123,7 @@ export function DashboardOverview({
             </button>
           )}
 
-          <p className="mt-4 text-[10px] text-white/30">
+          <p className="mt-4 text-[10px] break-words text-white/30">
             Signed in as {firstName} · {user.email}
           </p>
         </div>
@@ -113,11 +132,17 @@ export function DashboardOverview({
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map((stat) => {
           const Icon = stat.icon
+          const Wrapper = stat.href ? Link : "div"
 
           return (
-            <div
+            <Wrapper
               key={stat.label}
-              className="rounded-2xl border border-purple-500/20 bg-[#0b0925]/95 p-3.5 shadow-[0_18px_50px_-40px_rgba(124,58,237,0.6)] sm:p-4"
+              {...(stat.href ? { href: stat.href } : {})}
+              className={cn(
+                "min-w-0 rounded-2xl border border-purple-500/20 bg-[#0b0925]/95 p-3.5 shadow-[0_18px_50px_-40px_rgba(124,58,237,0.6)] sm:p-4",
+                stat.href &&
+                  "block transition hover:border-purple-500/45 hover:bg-[#0f0b31]"
+              )}
             >
               <span
                 className={cn(
@@ -130,7 +155,7 @@ export function DashboardOverview({
 
               <p className="mt-3 text-[11.5px] text-white/45">{stat.label}</p>
 
-              <p className="mt-1 text-[21px] leading-none font-bold text-white sm:text-[24px]">
+              <p className="mt-1 text-[19px] leading-none font-bold break-words text-white sm:text-[24px]">
                 {stat.value}
               </p>
 
@@ -143,7 +168,7 @@ export function DashboardOverview({
                 {stat.foot}
                 {stat.link ? <ArrowRight className="size-3" /> : null}
               </p>
-            </div>
+            </Wrapper>
           )
         })}
       </section>
@@ -156,7 +181,7 @@ export function DashboardOverview({
             </h2>
 
             <Link
-              href="/all-equipment"
+              href={recentHref}
               className="inline-flex items-center gap-1 text-[10.5px] font-medium text-[#c4b5fd] transition hover:text-white"
             >
               View All
@@ -167,7 +192,9 @@ export function DashboardOverview({
           {recentRentals.length > 0 ? (
             <ul className="mt-3 flex flex-col">
               {recentRentals.map((item, index) => {
-                const status = getStatusMeta(item.status)
+                const status = getStatusMeta(
+                  item.bookingStatus ?? item.status ?? item.paymentStatus
+                )
 
                 return (
                   <li
@@ -194,12 +221,17 @@ export function DashboardOverview({
                       </span>
                     </span>
 
-                    <span className="hidden w-24 shrink-0 truncate text-[10.5px] text-white/50 sm:block">
-                      {renterPool[index % renterPool.length]}
-                    </span>
+                    {showRenter ? (
+                      <span className="hidden w-24 shrink-0 truncate text-[10.5px] text-white/50 sm:block">
+                        {item.applicantName ||
+                          item.customer?.name ||
+                          item.renterName ||
+                          renterPool[index % renterPool.length]}
+                      </span>
+                    ) : null}
 
                     <span className="hidden w-24 shrink-0 text-[10.5px] text-white/40 md:block">
-                      {formatRentalWindow(item.createdAt)}
+                      {formatRentalWindow(item)}
                     </span>
 
                     <span

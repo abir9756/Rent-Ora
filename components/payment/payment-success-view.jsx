@@ -7,8 +7,11 @@ import {
   ReceiptText,
 } from "lucide-react"
 
-import { formatPrice } from "@/components/all-equipment/equipment-utils"
-import { formatPaymentDateTime } from "@/lib/payment"
+import {
+  formatCurrencyAmount,
+  formatPaymentDateTime,
+  getPaymentMethod,
+} from "@/lib/payment"
 import { CopyButton } from "@/components/payment/copy-button"
 import { PaymentMethodIcon } from "@/components/payment/payment-logos"
 import { PaymentShell } from "@/components/payment/payment-shell"
@@ -42,7 +45,13 @@ function DetailRow({ label, children, action }) {
   )
 }
 
+// Presentational only: the server page verifies the Stripe Checkout Session and
+// passes the final receipt details in.
 export function PaymentSuccessView({ details, dashboardHref }) {
+  const method = getPaymentMethod(details?.method?.id)
+  const transactionId = details?.transactionId ?? ""
+  const email = details?.email ?? ""
+
   return (
     <PaymentShell
       headerRight={
@@ -115,42 +124,43 @@ export function PaymentSuccessView({ details, dashboardHref }) {
             <DetailRow
               label="Transaction ID"
               action={
-                <CopyButton
-                  value={details.transactionId}
-                  label="Copy transaction ID"
-                />
+                transactionId ? (
+                  <CopyButton
+                    value={transactionId}
+                    label="Copy transaction ID"
+                  />
+                ) : null
               }
             >
               <span className="font-semibold text-white">
-                #{details.transactionId}
+                {transactionId ? `#${transactionId}` : "—"}
               </span>
             </DetailRow>
 
             <DetailRow
               label="Email"
-              action={<CopyButton value={details.email} label="Copy email" />}
+              action={
+                email ? <CopyButton value={email} label="Copy email" /> : null
+              }
             >
-              {details.email}
+              {email || "—"}
             </DetailRow>
 
             <DetailRow label="Amount Paid">
               <span className="font-semibold text-white">
-                {details.amount == null ? "—" : formatPrice(details.amount)}
+                {details?.amountLabel ?? "—"}
               </span>
             </DetailRow>
 
             <DetailRow label="Payment Method">
               <span className="inline-flex items-center gap-1.5">
-                <PaymentMethodIcon
-                  methodId={details.method.id}
-                  className="size-4"
-                />
-                {details.method.label}
+                <PaymentMethodIcon methodId={method.id} className="size-4" />
+                {method.label}
               </span>
             </DetailRow>
 
             <DetailRow label="Date &amp; Time">
-              {formatPaymentDateTime(details.date)}
+              {formatPaymentDateTime(details?.date)}
             </DetailRow>
           </dl>
         </section>
