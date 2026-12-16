@@ -64,6 +64,7 @@ export default function Navbar() {
     pathname.startsWith("/payment") ||
     pathname === "/signIn" ||
     pathname === "/signUp" ||
+    pathname === "/unauthorized" ||
     pathname.startsWith("/dashboard")
   ) {
     return null
