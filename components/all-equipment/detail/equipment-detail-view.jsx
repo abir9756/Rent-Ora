@@ -27,6 +27,10 @@ import { DetailTabs } from "@/components/all-equipment/detail/detail-tabs"
 import { BookingPanel } from "@/components/all-equipment/detail/booking-panel"
 import { OwnerCard } from "@/components/all-equipment/detail/owner-card"
 import { RentalTermsCard } from "@/components/all-equipment/detail/rental-terms-card"
+import {
+  isEquipmentApproved,
+  isEquipmentRejected,
+} from "@/lib/equipment-status"
 
 const rentalTypes = ["Daily", "Weekly", "Monthly"]
 
@@ -56,7 +60,23 @@ export function EquipmentDetailView({ equipment, breadcrumb }) {
   const category = getCategoryMeta(equipment.category)
   const rating = getRating(equipment)
   const available = Number(equipment.availableQuantity) || 0
-  const isAvailable = available > 0
+  const approved = isEquipmentApproved(equipment.status)
+  const rejected = isEquipmentRejected(equipment.status)
+  const isAvailable = approved && available > 0
+  const statusLabel = !approved
+    ? rejected
+      ? "Not Approved"
+      : "Pending Approval"
+    : isAvailable
+      ? "Available"
+      : "Unavailable"
+  const statusClassName = !approved
+    ? rejected
+      ? "bg-rose-500 text-white"
+      : "bg-amber-400 text-[#2a1a00]"
+    : isAvailable
+      ? "bg-emerald-500 text-white"
+      : "bg-rose-500 text-white"
   const activeRentalType = rentalTypes.includes(equipment.rentalType)
     ? equipment.rentalType
     : "Daily"
@@ -119,13 +139,11 @@ export function EquipmentDetailView({ equipment, breadcrumb }) {
                 <span
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-semibold",
-                    isAvailable
-                      ? "bg-emerald-500 text-white"
-                      : "bg-rose-500 text-white"
+                    statusClassName
                   )}
                 >
                   <CircleCheck className="size-3.5" />
-                  {isAvailable ? "Available" : "Unavailable"}
+                  {statusLabel}
                 </span>
 
                 <button

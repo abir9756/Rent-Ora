@@ -2,6 +2,10 @@ import { PaymentView } from "@/components/payment/payment-view"
 import { getEquipmentById } from "@/lib/api/allEquipment"
 import { getApplications } from "@/lib/action/application"
 import { getDashboardUser } from "@/lib/dashboard-session"
+import {
+  isEquipmentApproved,
+  isEquipmentRejected,
+} from "@/lib/equipment-status"
 
 export const dynamic = "force-dynamic"
 
@@ -38,6 +42,10 @@ export default async function PaymentPage({ searchParams }) {
 
       if (!equipment) {
         error = "This equipment could not be found."
+      } else if (!isEquipmentApproved(equipment.status)) {
+        error = isEquipmentRejected(equipment.status)
+          ? "This equipment was not approved for rental."
+          : "This equipment is awaiting admin approval and cannot be rented yet."
       }
     } else if (user?.id) {
       // Direct visits pay for the most recent rental application.

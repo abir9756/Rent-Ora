@@ -7,6 +7,7 @@ import {
   getFallbackEquipmentImage,
 } from "@/components/all-equipment/equipment-utils"
 import { getEquipment } from "@/lib/api/allEquipment"
+import { isEquipmentApproved } from "@/lib/equipment-status"
 
 export async function FeaturedEquipment() {
   let equipment = []
@@ -15,17 +16,20 @@ export async function FeaturedEquipment() {
     const data = await getEquipment("")
 
     if (Array.isArray(data)) {
-      equipment = data.slice(-6).map((item) => ({
-        name: item.equipmentName,
-        category: getCategoryMeta(item.category).label,
-        price: formatPrice(item.rentalPrice),
-        location: item.location,
-        image: getEquipmentImage(item),
-        fallbackSrc: getFallbackEquipmentImage(item.category),
-        alt: item.equipmentName,
-        rentalType: item.rentalType,
-        href: `/all-equipment/${item._id}`,
-      }))
+      equipment = data
+        .filter((item) => isEquipmentApproved(item.status))
+        .slice(-6)
+        .map((item) => ({
+          name: item.equipmentName,
+          category: getCategoryMeta(item.category).label,
+          price: formatPrice(item.rentalPrice),
+          location: item.location,
+          image: getEquipmentImage(item),
+          fallbackSrc: getFallbackEquipmentImage(item.category),
+          alt: item.equipmentName,
+          rentalType: item.rentalType,
+          href: `/all-equipment/${item._id}`,
+        }))
     }
   } catch (error) {
     console.error("Failed to load featured equipment:", error)

@@ -1,10 +1,25 @@
 "use client"
 
 import { useState } from "react"
-import { ChevronDown, MoreVertical, SlidersHorizontal } from "lucide-react"
+import { Menu } from "@base-ui/react/menu"
+import {
+  ChevronDown,
+  MoreVertical,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { getRentalPeriodLabel } from "@/lib/payment"
+import { toast } from "@/components/ui/toast"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { AdminPagination } from "@/components/dashboard/admin/admin-pagination"
 import { EquipmentImage } from "@/components/all-equipment/equipment-image"
 import {
@@ -13,8 +28,10 @@ import {
   getEquipmentImage,
   getFallbackEquipmentImage,
 } from "@/components/all-equipment/equipment-utils"
+import { deleteEquipment, updateEquipment } from "@/lib/action/allEquipment"
 
 const EQUIPMENT_PER_PAGE = 5
+const STATUS_OPTIONS = ["Pending", "Approved", "Rejected"]
 
 function getListingStatus(status) {
   const normalized = String(status ?? "").toLowerCase()
@@ -50,6 +67,20 @@ function getListingStatus(status) {
   }
 }
 
+function getStatusValue(status) {
+  const normalized = String(status ?? "").toLowerCase()
+
+  if (normalized === "approved" || normalized === "available") {
+    return "Approved"
+  }
+
+  if (normalized === "rejected") {
+    return "Rejected"
+  }
+
+  return "Pending"
+}
+
 function FilterSelect({ label }) {
   return (
     <button
@@ -62,9 +93,14 @@ function FilterSelect({ label }) {
   )
 }
 
-export function AllEquipmentView({ equipment = [] }) {
-  const equipmentList = Array.isArray(equipment) ? equipment : []
+export function AllEquipmentView({ equipment }) {
+  const [equipmentList, setEquipmentList] = useState(() =>
+    Array.isArray(equipment) ? equipment : []
+  )
   const [page, setPage] = useState(1)
+  const [updatingId, setUpdatingId] = useState(null)
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleting, setDeleting] = useState(false)
 
   const totalPages = Math.max(
     1,
@@ -80,6 +116,88 @@ export function AllEquipmentView({ equipment = [] }) {
     startIndex + EQUIPMENT_PER_PAGE,
     equipmentList.length
   )
+
+  const handleStatusChange = async (item, nextStatus) => {
+    const equipmentId = item?._id || item?.id
+
+    if (!equipmentId) {
+      toast.add({
+        title: "Update failed",
+        description:
+          "This equipment is missing an id, so its status cannot be changed.",
+        type: "error",
+      })
+      return
+    }
+
+    if (updatingId) return
+
+    setUpdatingId(equipmentId)
+
+    try {
+      await updateEquipment(equipmentId, { status: nextStatus })
+
+      setEquipmentList((current) =>
+        current.map((entry) =>
+          (entry._id || entry.id) === equipmentId
+            ? { ...entry, status: nextStatus }
+            : entry
+        )
+      )
+
+      toast.add({
+        title: "Status updated",
+        description: `${item.equipmentName || "Equipment"} is now ${nextStatus}.`,
+        type: "success",
+      })
+    } catch (error) {
+      toast.add({
+        title: "Update failed",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while updating the status.",
+        type: "error",
+      })
+    } finally {
+      setUpdatingId(null)
+    }
+  }
+
+  const handleDelete = async () => {
+    const equipmentId = deleteTarget?._id || deleteTarget?.id
+
+    if (!equipmentId || deleting) return
+
+    setDeleting(true)
+
+    try {
+      await deleteEquipment(equipmentId)
+
+      setEquipmentList((current) =>
+        current.filter((entry) => (entry._id || entry.id) !== equipmentId)
+      )
+
+      toast.add({
+        title: "Equipment deleted",
+        description: `${deleteTarget.equipmentName || "The equipment"} has been permanently deleted.`,
+        type: "success",
+      })
+
+      setDeleteTarget(null)
+    } catch (error) {
+      toast.add({
+        title: "Delete failed",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while deleting the equipment.",
+        type: "error",
+      })
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   return (
     <div className="flex flex-col gap-4 pb-6">
@@ -136,6 +254,8 @@ export function AllEquipmentView({ equipment = [] }) {
                 visibleEquipment.map((item, index) => {
                   const category = getCategoryMeta(item.category)
                   const status = getListingStatus(item.status)
+                  const equipmentId = item._id || item.id
+                  const isUpdating = updatingId === equipmentId
 
                   return (
                     <tr
@@ -200,42 +320,74 @@ export function AllEquipmentView({ equipment = [] }) {
                             <>
                               <button
                                 type="button"
-                                className="rounded-md bg-emerald-500 px-2.5 py-1.5 text-[9.5px] font-semibold text-white transition hover:bg-emerald-400"
+                                onClick={() =>
+                                  handleStatusChange(item, "Approved")
+                                }
+                                disabled={isUpdating}
+                                className="rounded-md bg-emerald-500 px-2.5 py-1.5 text-[9.5px] font-semibold text-white transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 Approve
                               </button>
                               <button
                                 type="button"
-                                className="rounded-md border border-rose-400/50 px-2.5 py-1.5 text-[9.5px] font-semibold text-rose-300 transition hover:bg-rose-500/10"
+                                onClick={() =>
+                                  handleStatusChange(item, "Rejected")
+                                }
+                                disabled={isUpdating}
+                                className="rounded-md border border-rose-400/50 px-2.5 py-1.5 text-[9.5px] font-semibold text-rose-300 transition hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 Reject
                               </button>
                             </>
                           ) : null}
 
-                          <button
-                            type="button"
-                            className="rounded-md bg-[#6d28d9] px-2.5 py-1.5 text-[9.5px] font-semibold text-white transition hover:bg-[#7c3aed]"
+                          <select
+                            aria-label={`Change status for ${item.equipmentName || "equipment"}`}
+                            value={getStatusValue(item.status)}
+                            onChange={(event) =>
+                              handleStatusChange(item, event.target.value)
+                            }
+                            disabled={isUpdating}
+                            className="h-[26px] cursor-pointer rounded-md border border-white/10 bg-[#0d1029] px-1.5 text-[9.5px] font-semibold text-white/70 transition outline-none hover:border-purple-500/50 focus:border-purple-500/60 disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            Update
-                          </button>
+                            {STATUS_OPTIONS.map((option) => (
+                              <option
+                                key={option}
+                                value={option}
+                                className="bg-[#0d1029] text-white"
+                              >
+                                {option}
+                              </option>
+                            ))}
+                          </select>
 
-                          {!status.pending ? (
-                            <button
-                              type="button"
-                              className="rounded-md border border-rose-400/50 px-2.5 py-1.5 text-[9.5px] font-semibold text-rose-300 transition hover:bg-rose-500/10"
+                          <Menu.Root>
+                            <Menu.Trigger
+                              aria-label={`More actions for ${item.equipmentName || "equipment"}`}
+                              className="grid size-7 place-items-center rounded-md border border-white/10 text-white/45 transition outline-none hover:border-purple-500/50 hover:text-white data-popup-open:border-purple-500/50 data-popup-open:text-white"
                             >
-                              Delete
-                            </button>
-                          ) : null}
+                              <MoreVertical className="size-3.5" />
+                            </Menu.Trigger>
 
-                          <button
-                            type="button"
-                            aria-label={`More actions for ${item.equipmentName}`}
-                            className="grid size-7 place-items-center rounded-md border border-white/10 text-white/45 transition hover:border-purple-500/50 hover:text-white"
-                          >
-                            <MoreVertical className="size-3.5" />
-                          </button>
+                            <Menu.Portal>
+                              <Menu.Positioner
+                                sideOffset={8}
+                                align="end"
+                                className="z-50"
+                              >
+                                <Menu.Popup className="min-w-40 rounded-lg border border-white/10 bg-[#12142e] p-1 shadow-xl shadow-black/40 outline-none">
+                                  <Menu.Item
+                                    onClick={() => setDeleteTarget(item)}
+                                    disabled={isUpdating || deleting}
+                                    className="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-[10.5px] font-semibold text-rose-300 outline-none select-none data-highlighted:bg-rose-500/10 data-disabled:cursor-not-allowed data-disabled:opacity-50"
+                                  >
+                                    <Trash2 className="size-3.5" />
+                                    Delete equipment
+                                  </Menu.Item>
+                                </Menu.Popup>
+                              </Menu.Positioner>
+                            </Menu.Portal>
+                          </Menu.Root>
                         </div>
                       </td>
                     </tr>
@@ -257,6 +409,49 @@ export function AllEquipmentView({ equipment = [] }) {
           }
         />
       </section>
+
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !deleting) {
+            setDeleteTarget(null)
+          }
+        }}
+      >
+        <DialogContent
+          showCloseButton={false}
+          className="gap-0 border border-purple-500/25 bg-[#0b0925] p-0 text-white ring-0 sm:max-w-md"
+        >
+          <DialogHeader className="border-b border-white/5 px-4 py-4 sm:px-5">
+            <DialogTitle className="text-[16px] font-semibold text-white">
+              Delete equipment?
+            </DialogTitle>
+            <DialogDescription className="text-[11.5px] text-white/45">
+              {deleteTarget?.equipmentName || "This equipment"} will be
+              permanently removed from the platform. This action cannot be
+              undone.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex items-center justify-end gap-2 px-4 py-4 sm:px-5">
+            <DialogClose
+              disabled={deleting}
+              className="rounded-md border border-white/10 px-3 py-2 text-[10.5px] font-semibold text-white/70 transition hover:border-white/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Cancel
+            </DialogClose>
+
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={deleting}
+              className="rounded-md bg-rose-500 px-3 py-2 text-[10.5px] font-semibold text-white transition hover:bg-rose-400 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {deleting ? "Deleting..." : "Delete"}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

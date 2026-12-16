@@ -14,6 +14,7 @@ export const metadata = {
 
 export default async function AdminUsersPage() {
     const users = await getUser("")
+    console.log(users)
  
   const user = toDashboardUser(await requireDashboardUser())
 

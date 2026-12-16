@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import {
   CalendarDays,
   LockKeyhole,
@@ -16,6 +17,10 @@ import { cn } from "@/lib/utils"
 import { toast } from "@/components/ui/toast"
 import { formatPrice } from "@/components/all-equipment/equipment-utils"
 import { calculateRentalBilling } from "@/lib/payment"
+import {
+  isEquipmentApproved,
+  isEquipmentRejected,
+} from "@/lib/equipment-status"
 import { useRouter } from "next/navigation"
 import { authClient } from "@/lib/auth-client"
 import {
@@ -42,6 +47,8 @@ function Field({ icon: Icon, children }) {
 
 export function BookingPanel({ equipment }) {
   const available = Math.max(0, Number(equipment.availableQuantity) || 0)
+  const approved = isEquipmentApproved(equipment.status)
+  const rejected = isEquipmentRejected(equipment.status)
   const maxQuantity = Math.max(1, available)
   const unitPrice = Number(equipment.rentalPrice) || 0
 
@@ -71,6 +78,17 @@ export function BookingPanel({ equipment }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+
+    if (!approved) {
+      toast.add({
+        title: rejected ? "Equipment not approved" : "Awaiting admin approval",
+        description: rejected
+          ? "This equipment was not approved for rental."
+          : "This equipment can be rented only after an admin approves it.",
+        type: "error",
+      })
+      return
+    }
 
     if (!startDate || !endDate) {
       toast.add({
@@ -156,6 +174,33 @@ export function BookingPanel({ equipment }) {
       console.log("user is not a customer")
     }
     // end
+  }
+
+  if (!approved) {
+    return (
+      <section className="rentora-card flex flex-col items-center gap-3 rounded-2xl p-6 text-center">
+        <span className="grid size-11 place-items-center rounded-xl bg-amber-400/10 text-amber-300">
+          <LockKeyhole className="size-5" />
+        </span>
+
+        <h2 className="text-[15px] font-semibold text-white">
+          {rejected ? "Equipment Not Approved" : "Awaiting Admin Approval"}
+        </h2>
+
+        <p className="max-w-[280px] text-[11.5px] leading-5 text-white/45">
+          {rejected
+            ? "This equipment was not approved for rental. Browse other approved equipment to continue."
+            : "This listing is under review. It will be available to rent once an admin approves it."}
+        </p>
+
+        <Link
+          href="/all-equipment"
+          className="mt-1 inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#7c3aed] to-[#5b21b6] px-4 text-[11px] font-semibold text-white transition hover:from-[#8b5cf6] hover:to-[#7c3aed]"
+        >
+          Browse Equipment
+        </Link>
+      </section>
+    )
   }
 
   return (

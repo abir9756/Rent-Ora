@@ -1,21 +1,16 @@
-
 "use client"
 
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import {
-  ArrowRight,
-  ChevronDown,
-  ChevronRight,
-  PlusCircle,
-} from "lucide-react"
+import { ArrowRight, ChevronDown, ChevronRight, PlusCircle } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { toast } from "@/components/ui/toast"
 
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar"
 import { createEquipment } from "@/lib/action/allEquipment"
+import { EQUIPMENT_STATUS } from "@/lib/equipment-status"
 
 // --------------------------------------------------
 // Styles
@@ -43,8 +38,6 @@ const categories = [
 
 const conditions = ["Excellent", "Good", "Fair", "Needs Repair"]
 
-const statuses = ["Pending", "Approved", "Rejected"]
-
 const rentalTypes = ["Daily", "Weekly", "Monthly"]
 
 // --------------------------------------------------
@@ -62,7 +55,6 @@ const initialForm = {
   condition: "",
   brand: "",
   model: "",
-  status: "Pending",
   description: "",
   rentalTerms: "",
 }
@@ -83,13 +75,7 @@ function FieldLabel({ htmlFor, children, required = false }) {
   )
 }
 
-function SelectField({
-  id,
-  value,
-  onChange,
-  placeholder,
-  options,
-}) {
+function SelectField({ id, value, onChange, placeholder, options }) {
   return (
     <div className="relative">
       <select
@@ -99,11 +85,7 @@ function SelectField({
         onChange={onChange}
         className={selectClass}
       >
-        <option
-          value=""
-          disabled
-          className="bg-[#12142e] text-white/50"
-        >
+        <option value="" disabled className="bg-[#12142e] text-white/50">
           {placeholder}
         </option>
 
@@ -191,10 +173,7 @@ export function AddEquipmentView({ user }) {
     // Validate quantity
     const availableQuantity = Number(form.availableQuantity)
 
-    if (
-      !Number.isInteger(availableQuantity) ||
-      availableQuantity < 1
-    ) {
+    if (!Number.isInteger(availableQuantity) || availableQuantity < 1) {
       toast.add({
         title: "Invalid quantity",
         description: "Available quantity must be a whole number of at least 1.",
@@ -222,20 +201,20 @@ export function AddEquipmentView({ user }) {
         availableQuantity,
         ownerName: user?.name || "Rentora Owner",
         ownerEmail: user.email,
-        status: "Pending",
+        status: EQUIPMENT_STATUS.PENDING,
       }
 
       await createEquipment(equipmentData)
 
       toast.add({
         title: "Equipment submitted",
-        description: "Your equipment has been submitted successfully.",
+        description:
+          "Your equipment is pending admin approval and will be available to rent once approved.",
         type: "success",
       })
 
       router.push("/dashboard/owner")
       router.refresh()
-
     } catch (error) {
       console.error("Create equipment error:", error)
 
@@ -247,7 +226,6 @@ export function AddEquipmentView({ user }) {
             : "Something went wrong. Please try again.",
         type: "error",
       })
-
     } finally {
       setIsSubmitting(false)
     }
@@ -270,7 +248,6 @@ export function AddEquipmentView({ user }) {
 
   return (
     <div className="flex flex-col gap-4 pb-6">
-
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-[10.5px] text-white/35">
         <Link
@@ -282,9 +259,7 @@ export function AddEquipmentView({ user }) {
 
         <ChevronRight className="size-3" />
 
-        <span className="text-[#c4b5fd]">
-          Add Equipment
-        </span>
+        <span className="text-[#c4b5fd]">Add Equipment</span>
       </nav>
 
       {/* Page Header */}
@@ -304,13 +279,11 @@ export function AddEquipmentView({ user }) {
         className="rounded-2xl border border-purple-500/20 bg-[#0b0925] p-4 sm:p-5"
       >
         <div className="grid gap-x-5 gap-y-4 xl:grid-cols-[1fr_1.08fr_1fr]">
-
           {/* ========================================
               Basic Details
           ======================================== */}
 
           <div className="flex flex-col gap-3.5">
-
             <div>
               <FieldLabel htmlFor="equipmentName" required>
                 Equipment Name
@@ -376,9 +349,7 @@ export function AddEquipmentView({ user }) {
             </div>
 
             <div>
-              <FieldLabel required>
-                Rental Type
-              </FieldLabel>
+              <FieldLabel required>Rental Type</FieldLabel>
 
               <div className="grid grid-cols-3 gap-2">
                 {rentalTypes.map((type) => (
@@ -432,7 +403,6 @@ export function AddEquipmentView({ user }) {
                 className={inputClass}
               />
             </div>
-
           </div>
 
           {/* ========================================
@@ -440,7 +410,6 @@ export function AddEquipmentView({ user }) {
           ======================================== */}
 
           <div className="flex flex-col gap-3.5">
-
             <div>
               <FieldLabel htmlFor="equipmentImage" required>
                 Equipment Image
@@ -486,7 +455,6 @@ export function AddEquipmentView({ user }) {
                 className={textareaClass}
               />
             </div>
-
           </div>
 
           {/* ========================================
@@ -494,7 +462,6 @@ export function AddEquipmentView({ user }) {
           ======================================== */}
 
           <div className="flex flex-col gap-3.5">
-
             <div>
               <FieldLabel htmlFor="condition" required>
                 Equipment Condition
@@ -542,28 +509,20 @@ export function AddEquipmentView({ user }) {
             </div>
 
             <div>
-              <FieldLabel htmlFor="status" required>
-                Status
-              </FieldLabel>
+              <FieldLabel>Status</FieldLabel>
 
-              <SelectField
-                id="status"
-                value={form.status}
-                onChange={update("status")}
-                placeholder="Select status"
-                options={statuses}
-              />
+              <div className="flex h-11 items-center rounded-lg border border-amber-400/25 bg-amber-400/5 px-3 text-[11px] font-medium text-amber-300">
+                {EQUIPMENT_STATUS.PENDING} — awaiting admin approval
+              </div>
             </div>
 
             {/* Owner Information */}
             <div className="rounded-xl border border-white/10 bg-[#0d1029] p-3.5">
-
               <p className="text-[10.5px] font-medium text-white/55">
                 Owner Information
               </p>
 
               <div className="mt-2.5 flex items-center gap-2.5">
-
                 <UserAvatar
                   name={user?.name || "Rentora Owner"}
                   image={user?.image}
@@ -579,10 +538,8 @@ export function AddEquipmentView({ user }) {
                     {user?.email || "No email available"}
                   </p>
                 </div>
-
               </div>
             </div>
-
           </div>
         </div>
 
@@ -591,7 +548,6 @@ export function AddEquipmentView({ user }) {
         ======================================== */}
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-4">
-
           <button
             type="button"
             onClick={handleCancel}
@@ -612,7 +568,6 @@ export function AddEquipmentView({ user }) {
 
             <ArrowRight className="size-3.5" />
           </button>
-
         </div>
       </form>
     </div>

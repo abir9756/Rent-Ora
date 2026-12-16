@@ -10,6 +10,7 @@ import { EquipmentListingCard } from "@/components/all-equipment/equipment-listi
 import { EquipmentToolbar } from "@/components/all-equipment/equipment-toolbar"
 import { EquipmentPagination } from "@/components/all-equipment/equipment-pagination"
 import { getCategoryMeta } from "@/components/all-equipment/equipment-utils"
+import { isEquipmentApproved } from "@/lib/equipment-status"
 
 const PAGE_SIZE = 6
 const SORT_VALUES = ["recommended", "price-low", "price-high", "newest"]
@@ -27,14 +28,19 @@ export function AllEquipmentView({ equipment = [], failed = false }) {
   const pathname = usePathname()
   const router = useRouter()
 
+  const approvedEquipment = useMemo(
+    () => equipment.filter((item) => isEquipmentApproved(item.status)),
+    [equipment]
+  )
+
   const priceLimit = useMemo(() => {
-    const highest = equipment.reduce(
+    const highest = approvedEquipment.reduce(
       (max, item) => Math.max(max, Number(item.rentalPrice) || 0),
       0
     )
 
     return Math.max(10000, Math.ceil(highest / 1000) * 1000)
-  }, [equipment])
+  }, [approvedEquipment])
 
   // URL is the source of truth for search, filters, sorting and pagination.
   const urlSearch = searchParams.get("search") ?? ""
@@ -74,7 +80,7 @@ export function AllEquipmentView({ equipment = [], failed = false }) {
   const categories = useMemo(() => {
     const counts = new Map()
 
-    equipment.forEach((item) => {
+    approvedEquipment.forEach((item) => {
       if (item.category) {
         counts.set(item.category, (counts.get(item.category) ?? 0) + 1)
       }
@@ -91,20 +97,20 @@ export function AllEquipmentView({ equipment = [], failed = false }) {
       count,
       label: getCategoryMeta(value).label,
     }))
-  }, [equipment])
+  }, [approvedEquipment])
 
   const locations = useMemo(
     () =>
       Array.from(
-        new Set(equipment.map((item) => item.location).filter(Boolean))
+        new Set(approvedEquipment.map((item) => item.location).filter(Boolean))
       ).sort(),
-    [equipment]
+    [approvedEquipment]
   )
 
   const filteredEquipment = useMemo(() => {
     const term = urlSearch.toLowerCase()
 
-    const result = equipment.filter((item) => {
+    const result = approvedEquipment.filter((item) => {
       const haystack =
         `${item.equipmentName ?? ""} ${item.brand ?? ""} ${item.category ?? ""}`.toLowerCase()
 
@@ -151,7 +157,7 @@ export function AllEquipmentView({ equipment = [], failed = false }) {
 
     return result
   }, [
-    equipment,
+    approvedEquipment,
     urlSearch,
     urlLocation,
     urlCategories,

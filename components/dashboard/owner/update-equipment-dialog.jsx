@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { updateEquipment } from "@/lib/action/allEquipment"
+import { EQUIPMENT_STATUS } from "@/lib/equipment-status"
 import { useRouter } from "next/navigation"
 
 const categories = [
@@ -32,8 +33,6 @@ const categories = [
 const conditions = ["Excellent", "Good", "Fair", "Needs Repair"]
 
 const rentalTypes = ["Daily", "Weekly", "Monthly"]
-
-const statuses = ["Pending", "Approved", "Rejected"]
 
 const inputClass =
   "h-11 w-full rounded-lg border-white/10 bg-[#0d1029] px-3 text-[12px] text-white transition outline-none placeholder:text-white/25 focus-visible:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/15 md:text-[12px]"
@@ -57,7 +56,6 @@ const emptyForm = {
   condition: "",
   brand: "",
   model: "",
-  status: "Pending",
 }
 
 function toFormValues(equipment) {
@@ -78,7 +76,6 @@ function toFormValues(equipment) {
     condition: equipment?.condition ?? "",
     brand: equipment?.brand ?? "",
     model: equipment?.model ?? "",
-    status: equipment?.status || emptyForm.status,
   }
 }
 
@@ -139,18 +136,27 @@ export function UpdateEquipmentDialog({ open, onOpenChange, equipment }) {
   const handleSubmit = async (event) => {
     event.preventDefault()
 
-    const result = await updateEquipment(equipment._id, form)
-    console.log(result)
-    toast.add({
-      title: "Updated successfully",
-      description: `${form.equipmentName} has been updated.`,
-    })
-    router.refresh()
-    router.push('/dashboard/owner/equipment')
-    if (!result) {
+    try {
+      await updateEquipment(equipment._id, {
+        ...form,
+        status: equipment?.status || EQUIPMENT_STATUS.PENDING,
+      })
+
+      toast.add({
+        title: "Updated successfully",
+        description: `${form.equipmentName} has been updated.`,
+      })
+
+      router.refresh()
+      router.push("/dashboard/owner/equipment")
+    } catch (error) {
       toast.add({
         title: "Update failed",
-        description: error.message || "Something went wrong.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while updating the equipment.",
+        type: "error",
       })
     }
   }
@@ -195,14 +201,11 @@ export function UpdateEquipmentDialog({ open, onOpenChange, equipment }) {
               />
             </Field>
 
-            <Field htmlFor="update-status" label="Status" required>
-              <SelectField
-                id="update-status"
-                value={form.status}
-                onChange={update("status")}
-                placeholder="Select status"
-                options={statuses}
-              />
+            <Field label="Status">
+              <div className="flex h-11 items-center rounded-lg border border-amber-400/25 bg-amber-400/5 px-3 text-[11px] font-medium text-amber-300">
+                {equipment?.status || EQUIPMENT_STATUS.PENDING} — managed by
+                admin
+              </div>
             </Field>
 
             <Field htmlFor="update-location" label="Location" required>

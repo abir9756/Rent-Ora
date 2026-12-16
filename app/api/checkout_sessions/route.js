@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import { headers } from "next/headers"
 
 import { getSession } from "@/lib/core/server"
+import { getEquipmentById } from "@/lib/api/allEquipment"
+import { isEquipmentApproved } from "@/lib/equipment-status"
 import { stripe } from "@/lib/stripe"
 
 // Fallback product used when the checkout form does not send an amount.
@@ -26,6 +28,17 @@ export async function POST(request) {
     const endDate = String(form?.get("endDate") ?? "").trim()
     const days = String(form?.get("days") ?? "").trim()
     const quantity = String(form?.get("quantity") ?? "").trim()
+
+    if (equipmentId) {
+      const equipment = await getEquipmentById(equipmentId).catch(() => null)
+
+      if (!equipment || !isEquipmentApproved(equipment.status)) {
+        return NextResponse.json(
+          { error: "This equipment is not approved for rental yet." },
+          { status: 403 }
+        )
+      }
+    }
 
     // Metadata is what lets the backend mark the rental as confirmed once the
     // payment is verified. Empty values are skipped because Stripe rejects

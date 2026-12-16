@@ -4,6 +4,7 @@ import { FavoritesView } from "@/components/dashboard/customer/favorites-view"
 import { getEquipment } from "@/lib/api/allEquipment"
 import { dashboardPath } from "@/lib/dashboard-routes"
 import { requireDashboardUser, toDashboardUser } from "@/lib/dashboard-session"
+import { isEquipmentApproved } from "@/lib/equipment-status"
 
 export const dynamic = "force-dynamic"
 
@@ -25,7 +26,7 @@ export default async function CustomerFavoritesPage() {
     const data = await getEquipment("")
 
     if (Array.isArray(data)) {
-      equipment = data
+      equipment = data.filter((item) => isEquipmentApproved(item.status))
     }
   } catch {
     equipment = []
