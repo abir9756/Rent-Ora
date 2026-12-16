@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ClipboardList,
   Heart,
+  Home,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -36,6 +37,11 @@ const navItemsByRole = {
       icon: LayoutDashboard,
     },
     {
+      label: "Home",
+      href: "/",
+      icon: Home,
+    },
+    {
       label: "Add Equipment",
       href: "/dashboard/owner/new",
       icon: PlusCircle,
@@ -57,10 +63,15 @@ const navItemsByRole = {
     },
   ],
   customer: [
-     {
+    {
       label: "Dashboard",
       href: "/dashboard/customer",
       icon: LayoutDashboard,
+    },
+    {
+      label: "Home",
+      href: "/",
+      icon: Home,
     },
     {
       label: "My Rentals",
@@ -83,6 +94,11 @@ const navItemsByRole = {
       label: "Dashboard",
       href: "/dashboard/admin",
       icon: LayoutDashboard,
+    },
+    {
+      label: "Home",
+      href: "/",
+      icon: Home,
     },
     {
       label: "All Users",

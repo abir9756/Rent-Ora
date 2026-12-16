@@ -1,7 +1,10 @@
 "use client"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import Image from "next/image"
 import { FcGoogle } from "react-icons/fc"
 import {
+  Camera,
+  Loader2,
   UserRound,
   UserRoundPlus,
   Mail,
@@ -10,9 +13,11 @@ import {
   EyeOff,
   ArrowRight,
   Check,
-  Image as ImageIcon,
+  Trash2,
+  Upload,
 } from "lucide-react"
 
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth-client"
@@ -26,11 +31,145 @@ import {
 } from "@/components/auth/auth-field"
 import { RoleTabs } from "@/components/auth/role-tabs"
 
+const MAX_AVATAR_SIZE = 5 * 1024 * 1024
+
 export default function Register() {
   const router = useRouter()
   const [role, setRole] = useState("customer")
   const [showPassword, setShowPassword] = useState(false)
   const [password, setPassword] = useState("")
+  const [avatarFile, setAvatarFile] = useState(null)
+  const [avatarPreview, setAvatarPreview] = useState("")
+  const [avatarUrl, setAvatarUrl] = useState("")
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const [isDraggingAvatar, setIsDraggingAvatar] = useState(false)
+  const avatarInputRef = useRef(null)
+  const uploadRequestRef = useRef(0)
+
+  useEffect(() => {
+    return () => {
+      if (avatarPreview.startsWith("blob:")) {
+        URL.revokeObjectURL(avatarPreview)
+      }
+    }
+  }, [avatarPreview])
+
+  const uploadAvatarToImgbb = async (file) => {
+    const apiKey =
+      process.env.NEXT_PUBLIC_IMGBB_API_KEY ||
+      process.env.NEXT_PUBLIC_IMBB_API_KEY
+
+    if (!apiKey) {
+      throw new Error("Image upload is not configured.")
+    }
+
+    const formData = new FormData()
+    formData.append("image", file)
+
+    const res = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
+      method: "POST",
+      body: formData,
+    })
+
+    const result = await res.json().catch(() => null)
+
+    if (!res.ok || !result?.success) {
+      throw new Error(result?.error?.message || "Could not upload the image.")
+    }
+
+    const uploadedUrl = result?.data?.url || result?.data?.display_url
+
+    if (!uploadedUrl) {
+      throw new Error("Image upload returned no URL.")
+    }
+
+    return uploadedUrl
+  }
+
+  const handleAvatarFile = async (file) => {
+    if (!file) return
+
+    if (!file.type.startsWith("image/")) {
+      toast.add({
+        title: "Invalid image",
+        description: "Please choose a PNG, JPG, or WEBP image file.",
+        type: "error",
+      })
+      return
+    }
+
+    if (file.size > MAX_AVATAR_SIZE) {
+      toast.add({
+        title: "Image too large",
+        description: "Please choose an image smaller than 5MB.",
+        type: "error",
+      })
+      return
+    }
+
+    setAvatarFile(file)
+    setAvatarPreview(URL.createObjectURL(file))
+    setAvatarUrl("")
+    setUploadingAvatar(true)
+
+    const requestId = ++uploadRequestRef.current
+
+    try {
+      const uploadedUrl = await uploadAvatarToImgbb(file)
+
+      if (uploadRequestRef.current !== requestId) return
+
+      setAvatarUrl(uploadedUrl)
+    } catch (error) {
+      if (uploadRequestRef.current !== requestId) return
+
+      toast.add({
+        title: "Image upload failed",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not upload the profile photo.",
+        type: "error",
+      })
+    } finally {
+      if (uploadRequestRef.current === requestId) {
+        setUploadingAvatar(false)
+      }
+    }
+  }
+
+  const handleAvatarChange = (event) => {
+    const file = event.target.files?.[0]
+    handleAvatarFile(file)
+    event.target.value = ""
+  }
+
+  const handleAvatarDragOver = (event) => {
+    event.preventDefault()
+    setIsDraggingAvatar(true)
+  }
+
+  const handleAvatarDragLeave = (event) => {
+    event.preventDefault()
+    setIsDraggingAvatar(false)
+  }
+
+  const handleAvatarDrop = (event) => {
+    event.preventDefault()
+    setIsDraggingAvatar(false)
+    handleAvatarFile(event.dataTransfer?.files?.[0])
+  }
+
+  const handleRemoveAvatar = () => {
+    uploadRequestRef.current += 1
+    setAvatarFile(null)
+    setAvatarPreview("")
+    setAvatarUrl("")
+    setUploadingAvatar(false)
+    if (avatarInputRef.current) {
+      avatarInputRef.current.value = ""
+    }
+  }
 
   const passwordRules = [
     {
@@ -51,6 +190,25 @@ export default function Register() {
 
   const handleSignUp = async (e) => {
     e.preventDefault()
+
+    if (uploadingAvatar) {
+      toast.add({
+        title: "Image still uploading",
+        description: "Please wait for the profile photo upload to finish.",
+      })
+      return
+    }
+
+    if (avatarFile && !avatarUrl) {
+      toast.add({
+        title: "Profile photo not uploaded",
+        description:
+          "Please choose your profile photo again or remove it before signing up.",
+        type: "error",
+      })
+      return
+    }
+
     const formData = new FormData(e.target)
     const user = Object.fromEntries(formData.entries())
     const allowedRoles = ["customer", "owner"]
@@ -62,7 +220,7 @@ export default function Register() {
       name: user.name,
       email: user.email,
       password: user.password,
-      image: user.image,
+      image: avatarUrl,
       requestedRole: selectedRole,
       callbackURL: "/",
     })
@@ -105,6 +263,118 @@ export default function Register() {
       <form onSubmit={handleSignUp} className="mt-5 space-y-3.5">
         <input type="hidden" name="role" value={role} />
 
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[11px] font-medium text-white/60">
+            Profile Photo
+          </span>
+
+          <div
+            onDragOver={handleAvatarDragOver}
+            onDragLeave={handleAvatarDragLeave}
+            onDrop={handleAvatarDrop}
+            className={cn(
+              "flex items-center gap-3.5 rounded-xl border border-dashed p-3 transition",
+              isDraggingAvatar
+                ? "border-[#a78bfa] bg-[#7c3aed]/15"
+                : "border-white/10 bg-[#0f0a24]/70 hover:border-purple-500/40"
+            )}
+          >
+            <div className="relative shrink-0">
+              <label
+                htmlFor="avatar-upload"
+                className="group relative grid size-[72px] cursor-pointer place-items-center overflow-hidden rounded-full border border-purple-500/30 bg-[#151033] ring-4 ring-[#7c3aed]/10"
+              >
+                {avatarPreview ? (
+                  <Image
+                    src={avatarPreview}
+                    alt="Avatar preview"
+                    width={72}
+                    height={72}
+                    unoptimized
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <UserRound className="size-7 text-white/35 transition group-hover:text-[#c4b5fd]" />
+                )}
+
+                <span className="absolute inset-0 grid place-items-center bg-black/45 opacity-0 transition group-hover:opacity-100">
+                  <Camera className="size-5 text-white" />
+                </span>
+              </label>
+
+              {avatarPreview ? (
+                <button
+                  type="button"
+                  onClick={handleRemoveAvatar}
+                  aria-label="Remove profile photo"
+                  className="absolute -right-1 -bottom-1 grid size-6 cursor-pointer place-items-center rounded-full border border-white/15 bg-[#171335] text-white/70 transition hover:border-rose-400/60 hover:text-rose-300"
+                >
+                  <Trash2 className="size-3" />
+                </button>
+              ) : null}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[11.5px] font-semibold text-white">
+                {uploadingAvatar
+                  ? "Uploading..."
+                  : avatarFile
+                    ? avatarFile.name
+                    : "Upload your avatar"}
+              </p>
+              <p className="mt-0.5 text-[10px] leading-4 text-white/40">
+                {uploadingAvatar
+                  ? "Please wait while your profile photo is uploaded."
+                  : avatarUrl
+                    ? "Profile photo uploaded successfully."
+                    : "PNG, JPG or WEBP up to 5MB. Drag and drop or choose a file."}
+              </p>
+
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={uploadingAvatar}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-purple-500/30 bg-[#7c3aed]/15 px-3 text-[10.5px] font-semibold text-[#d8b4fe] transition hover:border-purple-400/60 hover:bg-[#7c3aed]/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {uploadingAvatar ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="size-3.5" />
+                  )}
+                  {uploadingAvatar
+                    ? "Uploading"
+                    : avatarPreview
+                      ? "Change image"
+                      : "Choose image"}
+                </button>
+
+                {avatarPreview ? (
+                  <button
+                    type="button"
+                    onClick={handleRemoveAvatar}
+                    disabled={uploadingAvatar}
+                    className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 px-3 text-[10.5px] font-medium text-white/55 transition hover:border-rose-400/40 hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Trash2 className="size-3.5" />
+                    Remove
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            <input
+              ref={avatarInputRef}
+              id="avatar-upload"
+              name="image"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleAvatarChange}
+              className="sr-only"
+            />
+          </div>
+        </div>
+
         <AuthField
           id="name"
           label="Full Name"
@@ -123,16 +393,6 @@ export default function Register() {
           type="email"
           name="email"
           placeholder="Enter your email address"
-        />
-
-        <AuthField
-          id="image"
-          label="Image URL"
-          icon={ImageIcon}
-          required
-          type="url"
-          name="image"
-          placeholder="https://example.com/your-profile-image.jpg"
         />
 
         <AuthField
