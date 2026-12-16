@@ -13,7 +13,9 @@ import {
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { toast } from "@/components/ui/toast"
 import { normalizeRole, roleLabels } from "@/lib/dashboard-routes"
+import { updateUserRole } from "@/lib/action/users"
 import { AdminPagination } from "@/components/dashboard/admin/admin-pagination"
 
 const USERS_PER_PAGE = 5
@@ -84,8 +86,9 @@ function getUserRole(user) {
 }
 
 export function AllUsersView({ users, currentUserId, failed = false }) {
-  const list = normalizeUsers(users)
+  const [list, setList] = useState(() => normalizeUsers(users))
   const [page, setPage] = useState(1)
+  const [updatingId, setUpdatingId] = useState(null)
 
   const roleCounts = list.reduce(
     (counts, user) => {
@@ -106,6 +109,51 @@ export function AllUsersView({ users, currentUserId, failed = false }) {
   const startIndex = (currentPage - 1) * USERS_PER_PAGE
   const visibleUsers = list.slice(startIndex, startIndex + USERS_PER_PAGE)
   const endIndex = Math.min(startIndex + USERS_PER_PAGE, list.length)
+
+  const handleRoleChange = async (target, nextRole) => {
+    const userId = getUserId(target)
+
+    if (!userId) {
+      toast.add({
+        title: "Update failed",
+        description:
+          "This user is missing an id, so their role cannot be changed.",
+        type: "error",
+      })
+      return
+    }
+
+    if (updatingId) return
+
+    setUpdatingId(userId)
+
+    try {
+      await updateUserRole(userId, nextRole)
+
+      setList((current) =>
+        current.map((entry) =>
+          getUserId(entry) === userId ? { ...entry, role: nextRole } : entry
+        )
+      )
+
+      toast.add({
+        title: "Role updated",
+        description: `${target.name || target.email} is now ${roleLabels[nextRole]}.`,
+        type: "success",
+      })
+    } catch (error) {
+      toast.add({
+        title: "Update failed",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while updating the role.",
+        type: "error",
+      })
+    } finally {
+      setUpdatingId(null)
+    }
+  }
 
   return (
     <div className="flex flex-col gap-4 pb-6">
@@ -190,6 +238,7 @@ export function AllUsersView({ users, currentUserId, failed = false }) {
                   const roleLabel = roleLabels[role] ?? "Customer"
                   const isSelf =
                     Boolean(currentUserId) && userId === currentUserId
+                  const isUpdating = updatingId === userId
 
                   return (
                     <tr
@@ -236,10 +285,11 @@ export function AllUsersView({ users, currentUserId, failed = false }) {
                       <td className="px-4 py-3.5">
                         <Menu.Root>
                           <Menu.Trigger
+                            disabled={isUpdating}
                             aria-label={`Manage ${user.name || user.email || "user"}`}
-                            className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#12132e] px-3 py-1.5 text-[10px] font-medium text-white/70 transition outline-none hover:border-purple-500/50 hover:text-white data-popup-open:border-purple-500/50 data-popup-open:text-white"
+                            className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#12132e] px-3 py-1.5 text-[10px] font-medium text-white/70 transition outline-none hover:border-purple-500/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 data-popup-open:border-purple-500/50 data-popup-open:text-white"
                           >
-                            Manage
+                            {isUpdating ? "Updating..." : "Manage"}
                             <ChevronDown className="size-3.5 text-white/40" />
                           </Menu.Trigger>
 
@@ -255,11 +305,17 @@ export function AllUsersView({ users, currentUserId, failed = false }) {
                                     Change role
                                   </Menu.GroupLabel>
 
-                                  {/* TODO: connect the role update action here. */}
                                   {roleOptions.map((option) => (
                                     <Menu.Item
                                       key={option}
-                                      disabled={isSelf || option === role}
+                                      disabled={
+                                        isSelf ||
+                                        Boolean(updatingId) ||
+                                        option === role
+                                      }
+                                      onClick={() =>
+                                        handleRoleChange(user, option)
+                                      }
                                       className="flex cursor-pointer items-center justify-between gap-3 rounded-md px-2.5 py-2 text-[10.5px] font-semibold text-white/70 outline-none select-none data-highlighted:bg-purple-500/15 data-highlighted:text-white data-disabled:cursor-not-allowed data-disabled:opacity-40"
                                     >
                                       {roleLabels[option]}
