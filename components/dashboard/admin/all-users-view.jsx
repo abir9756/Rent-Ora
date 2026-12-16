@@ -1,7 +1,9 @@
 "use client"
 
 import { useState } from "react"
+import { Menu } from "@base-ui/react/menu"
 import {
+  Check,
   ChevronDown,
   Download,
   ShieldCheck,
@@ -15,6 +17,8 @@ import { normalizeRole, roleLabels } from "@/lib/dashboard-routes"
 import { AdminPagination } from "@/components/dashboard/admin/admin-pagination"
 
 const USERS_PER_PAGE = 5
+
+const roleOptions = ["customer", "owner", "admin"]
 
 const statConfig = [
   {
@@ -62,13 +66,30 @@ function formatRegistrationDate(value) {
   return Number.isNaN(date.getTime()) ? "—" : dateFormatter.format(date)
 }
 
-export function AllUsersView({ users = [] }) {
-  const list = Array.isArray(users) ? users : []
+function normalizeUsers(value) {
+  if (Array.isArray(value)) return value
+  if (Array.isArray(value?.users)) return value.users
+  if (Array.isArray(value?.data?.users)) return value.data.users
+  if (Array.isArray(value?.data)) return value.data
+  return []
+}
+
+function getUserId(user) {
+  return user?.id ?? user?._id ?? ""
+}
+
+function getUserRole(user) {
+  const role = Array.isArray(user?.role) ? user.role[0] : user?.role
+  return normalizeRole(role)
+}
+
+export function AllUsersView({ users, currentUserId, failed = false }) {
+  const list = normalizeUsers(users)
   const [page, setPage] = useState(1)
 
   const roleCounts = list.reduce(
     (counts, user) => {
-      const role = normalizeRole(user?.role)
+      const role = getUserRole(user)
       counts[role] = (counts[role] ?? 0) + 1
       return counts
     },
@@ -159,16 +180,20 @@ export function AllUsersView({ users = [] }) {
                     colSpan={6}
                     className="px-4 py-10 text-center text-[11.5px] text-white/40"
                   >
-                    No users found.
+                    {failed ? "Could not load users." : "No users found."}
                   </td>
                 </tr>
               ) : (
                 visibleUsers.map((user, index) => {
-                  const roleLabel = roleLabels[normalizeRole(user.role)]
+                  const userId = getUserId(user)
+                  const role = getUserRole(user)
+                  const roleLabel = roleLabels[role] ?? "Customer"
+                  const isSelf =
+                    Boolean(currentUserId) && userId === currentUserId
 
                   return (
                     <tr
-                      key={user._id ?? user.email}
+                      key={userId || user.email}
                       className="border-b border-white/5 last:border-b-0"
                     >
                       <td className="px-4 py-3.5 text-[11px] text-white/35">
@@ -176,38 +201,78 @@ export function AllUsersView({ users = [] }) {
                       </td>
 
                       <td className="px-4 py-3.5 text-[11.5px] font-semibold whitespace-nowrap text-white">
-                        {user.name}
+                        {user.name || "—"}
                       </td>
 
                       <td className="px-4 py-3.5 text-[11px] whitespace-nowrap text-white/55">
-                        {user.email}
+                        {user.email || "—"}
                       </td>
 
                       <td className="px-4 py-3.5">
-                        <span
-                          className={cn(
-                            "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
-                            roleStyles[roleLabel] ?? roleStyles.Customer
-                          )}
-                        >
-                          {roleLabel}
+                        <span className="inline-flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={cn(
+                              "inline-flex rounded-full px-2.5 py-1 text-[9.5px] font-semibold",
+                              roleStyles[roleLabel] ?? roleStyles.Customer
+                            )}
+                          >
+                            {roleLabel}
+                          </span>
+
+                          {user.banned ? (
+                            <span className="inline-flex rounded-full bg-rose-500/15 px-2.5 py-1 text-[9.5px] font-semibold text-rose-300">
+                              Banned
+                            </span>
+                          ) : null}
                         </span>
                       </td>
 
                       <td className="px-4 py-3.5 text-[11px] whitespace-nowrap text-white/55">
                         {formatRegistrationDate(
-                          user.registeredAt ?? user.createdAt
+                          user.createdAt ?? user.registeredAt
                         )}
                       </td>
 
                       <td className="px-4 py-3.5">
-                        <button
-                          type="button"
-                          className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#12132e] px-3 py-1.5 text-[10px] font-medium text-white/70 transition hover:border-purple-500/50 hover:text-white"
-                        >
-                          Manage
-                          <ChevronDown className="size-3.5 text-white/40" />
-                        </button>
+                        <Menu.Root>
+                          <Menu.Trigger
+                            aria-label={`Manage ${user.name || user.email || "user"}`}
+                            className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#12132e] px-3 py-1.5 text-[10px] font-medium text-white/70 transition outline-none hover:border-purple-500/50 hover:text-white data-popup-open:border-purple-500/50 data-popup-open:text-white"
+                          >
+                            Manage
+                            <ChevronDown className="size-3.5 text-white/40" />
+                          </Menu.Trigger>
+
+                          <Menu.Portal>
+                            <Menu.Positioner
+                              sideOffset={6}
+                              align="end"
+                              className="z-50"
+                            >
+                              <Menu.Popup className="min-w-44 rounded-lg border border-white/10 bg-[#12142e] p-1 shadow-xl shadow-black/40 outline-none">
+                                <Menu.Group>
+                                  <Menu.GroupLabel className="px-2.5 py-1.5 text-[9.5px] font-semibold tracking-wide text-white/35 uppercase">
+                                    Change role
+                                  </Menu.GroupLabel>
+
+                                  {/* TODO: connect the role update action here. */}
+                                  {roleOptions.map((option) => (
+                                    <Menu.Item
+                                      key={option}
+                                      disabled={isSelf || option === role}
+                                      className="flex cursor-pointer items-center justify-between gap-3 rounded-md px-2.5 py-2 text-[10.5px] font-semibold text-white/70 outline-none select-none data-highlighted:bg-purple-500/15 data-highlighted:text-white data-disabled:cursor-not-allowed data-disabled:opacity-40"
+                                    >
+                                      {roleLabels[option]}
+                                      {option === role ? (
+                                        <Check className="size-3.5 text-emerald-400" />
+                                      ) : null}
+                                    </Menu.Item>
+                                  ))}
+                                </Menu.Group>
+                              </Menu.Popup>
+                            </Menu.Positioner>
+                          </Menu.Portal>
+                        </Menu.Root>
                       </td>
                     </tr>
                   )

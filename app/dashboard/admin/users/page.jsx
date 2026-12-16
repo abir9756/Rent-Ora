@@ -13,14 +13,21 @@ export const metadata = {
 }
 
 export default async function AdminUsersPage() {
-    const users = await getUser("")
-    console.log(users)
- 
   const user = toDashboardUser(await requireDashboardUser())
 
   if (user.role !== "admin") {
     redirect(dashboardPath(user.role))
   }
 
-  return <AllUsersView users={users}/>
+  let users = []
+  let failed = false
+
+  try {
+    users = await getUser("")
+  } catch (error) {
+    console.error("Failed to load users:", error)
+    failed = true
+  }
+
+  return <AllUsersView users={users} currentUserId={user.id} failed={failed} />
 }
