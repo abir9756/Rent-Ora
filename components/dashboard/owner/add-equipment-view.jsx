@@ -11,6 +11,7 @@ import { toast } from "@/components/ui/toast"
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar"
 import { createEquipment } from "@/lib/action/allEquipment"
 import { EQUIPMENT_STATUS } from "@/lib/equipment-status"
+import { authClient } from "@/lib/auth-client"
 
 // --------------------------------------------------
 // Styles
@@ -110,6 +111,7 @@ function SelectField({ id, value, onChange, placeholder, options }) {
 // --------------------------------------------------
 
 export function AddEquipmentView({ user }) {
+   const { data: session } = authClient.useSession();
   const router = useRouter()
 
   const [form, setForm] = useState(initialForm)
@@ -197,6 +199,7 @@ export function AddEquipmentView({ user }) {
 
       const equipmentData = {
         ...form,
+        ownerId: session?.user.id ?? "",
         rentalPrice,
         availableQuantity,
         ownerName: user?.name || "Rentora Owner",
