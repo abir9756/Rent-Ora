@@ -53,13 +53,17 @@ export default function Register() {
     e.preventDefault()
     const formData = new FormData(e.target)
     const user = Object.fromEntries(formData.entries())
+    const allowedRoles = ["customer", "owner"]
+    const selectedRole = allowedRoles.includes(user.role)
+      ? user.role
+      : "customer"
 
     const { error } = await authClient.signUp.email({
       name: user.name,
       email: user.email,
       password: user.password,
       image: user.image,
-      role: user.role,
+      requestedRole: selectedRole,
       callbackURL: "/",
     })
     if (!error) {
@@ -74,7 +78,11 @@ export default function Register() {
     }
 
     if (error) {
-      console.error(error)
+      toast.add({
+        title: "Sign up failed",
+        description: error.message || "Could not create your account.",
+        type: "error",
+      })
     }
   }
 

@@ -1,14 +1,13 @@
-import { ShieldCheck, UserRound, Users } from "lucide-react"
+import { UserRound, Users } from "lucide-react"
 
 const roles = [
   { id: "customer", label: "Customer", icon: UserRound },
   { id: "owner", label: "Owner", icon: Users },
-  { id: "admin", label: "Admin", icon: ShieldCheck },
 ]
 
 export function RoleTabs({ role, setRole }) {
   return (
-    <div className="mt-5 grid grid-cols-3 gap-1 rounded-lg border border-white/5 bg-[#0f0a24] p-1">
+    <div className="mt-5 grid grid-cols-2 gap-1 rounded-lg border border-white/5 bg-[#0f0a24] p-1">
       {roles.map((item) => {
         const Icon = item.icon
         const active = role === item.id
