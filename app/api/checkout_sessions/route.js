@@ -12,6 +12,15 @@ const DEFAULT_PRICE_ID = "price_1UmpLSJD3isd3Vcyj1noUyr1"
 export async function POST(request) {
   try {
     const session = await getSession().catch(() => null)
+
+    if (!session?.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    if (session.user.role !== "customer") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    }
+
     const form = await request.formData().catch(() => null)
 
     const rawAmount = Number(form?.get("amount"))

@@ -1,11 +1,15 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { ArrowRight, Heart, MapPin, Star } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { getRentalPeriodLabel } from "@/lib/payment"
+import { authClient } from "@/lib/auth-client"
 import { useFavorites } from "@/lib/favorites"
+import { toast } from "@/components/ui/toast"
 import { EquipmentImage } from "@/components/all-equipment/equipment-image"
 import {
   formatPrice,
@@ -17,13 +21,62 @@ import {
 } from "@/components/all-equipment/equipment-utils"
 
 export function EquipmentListingCard({ item, view = "grid" }) {
+  const router = useRouter()
+  const { data: session } = authClient.useSession()
   const { ready, isFavorite, toggleFavorite } = useFavorites()
+  const [saving, setSaving] = useState(false)
   const saved = ready && isFavorite(item._id)
   const category = getCategoryMeta(item.category)
   const status = getStatusMeta(item.status)
   const rating = getRating(item)
   const isList = view === "list"
   const image = getEquipmentImage(item)
+
+  const handleFavoriteClick = async (event) => {
+    event.preventDefault()
+    event.stopPropagation()
+
+    if (saving) {
+      return
+    }
+
+    if (!session?.user) {
+      toast.add({
+        title: "Sign in to save favorites",
+        description: "Use a customer account to save equipment.",
+      })
+      router.push("/signIn")
+      return
+    }
+
+    if (session.user.role !== "customer") {
+      toast.add({
+        title: "Customer accounts only",
+        description: "Only customer accounts can save favorites.",
+      })
+      return
+    }
+
+    setSaving(true)
+    const result = await toggleFavorite(item._id)
+    setSaving(false)
+
+    if (!result?.ok) {
+      toast.add({
+        title: "Could not update favorites",
+        description: result?.error ?? "Please try again in a moment.",
+      })
+      return
+    }
+
+    toast.add({
+      title: result.saved ? "Saved to favorites" : "Removed from favorites",
+      description: result.saved
+        ? `${item.equipmentName} was added to your favorites.`
+        : `${item.equipmentName} was removed from your favorites.`,
+    })
+    router.push("/dashboard/customer/favorites")
+  }
 
   return (
     <article
@@ -71,10 +124,11 @@ export function EquipmentListingCard({ item, view = "grid" }) {
 
         <button
           type="button"
-          onClick={() => toggleFavorite(item._id)}
+          onClick={handleFavoriteClick}
+          disabled={saving}
           aria-label={saved ? "Remove from favorites" : "Add to favorites"}
           className={cn(
-            "absolute top-3 right-3 z-20 grid size-8 place-items-center rounded-full backdrop-blur transition",
+            "absolute top-3 right-3 z-20 grid size-8 place-items-center rounded-full backdrop-blur transition disabled:cursor-not-allowed disabled:opacity-60",
             saved
               ? "bg-rose-500 text-white"
               : "bg-[#171936]/80 text-white/80 hover:text-rose-300"

@@ -24,9 +24,8 @@ import {
   getEquipmentImage,
   getFallbackEquipmentImage,
 } from "@/components/all-equipment/equipment-utils"
-import { getEquipmentByEmail } from "@/lib/api/allEquipment"
 import { authClient } from "@/lib/auth-client"
-import { deleteEquipment } from "@/lib/action/allEquipment"
+import { deleteEquipment, getEquipmentByEmail } from "@/lib/action/allEquipment"
 import { useRouter } from "next/navigation"
 
 function getListingStatus(status) {
@@ -175,7 +174,7 @@ export function MyEquipmentView() {
     setDeleting(true)
 
     try {
-      await deleteEquipment(equipment)
+      await deleteEquipment(equipment._id)
 
       setOpen(false)
 

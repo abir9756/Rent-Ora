@@ -58,7 +58,7 @@ function getAvailabilityMeta(item) {
   return { label: "Available", className: "bg-emerald-500 text-white" }
 }
 
-function FavoriteCard({ item, onRemove }) {
+function FavoriteCard({ item, onRemove, pending = false }) {
   const status = getAvailabilityMeta(item)
   const category = getCategoryMeta(item.category)
   const categoryIcon = categoryIcons[item.category] ?? {
@@ -95,8 +95,9 @@ function FavoriteCard({ item, onRemove }) {
         <button
           type="button"
           onClick={() => onRemove(item)}
+          disabled={pending}
           aria-label={`Remove ${item.equipmentName} from favorites`}
-          className="absolute top-3 right-3 grid size-8 place-items-center rounded-full bg-[#7c3aed] text-white transition hover:bg-rose-500"
+          className="absolute top-3 right-3 grid size-8 place-items-center rounded-full bg-[#7c3aed] text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Heart className="size-4 fill-current" />
         </button>
@@ -141,10 +142,11 @@ function FavoriteCard({ item, onRemove }) {
           <button
             type="button"
             onClick={() => onRemove(item)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 px-4 py-2.5 text-[11px] font-semibold text-white/70 transition hover:border-rose-400/50 hover:bg-rose-500/10 hover:text-rose-200"
+            disabled={pending}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 px-4 py-2.5 text-[11px] font-semibold text-white/70 transition hover:border-rose-400/50 hover:bg-rose-500/10 hover:text-rose-200 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Trash2 className="size-3.5" />
-            Remove
+            {pending ? "Removing..." : "Remove"}
           </button>
         </div>
       </div>
@@ -152,15 +154,14 @@ function FavoriteCard({ item, onRemove }) {
   )
 }
 
-export function FavoritesView({ equipment = [] }) {
-  const { favorites, ready, removeFavorite, clearFavorites } = useFavorites()
+export function FavoritesView({ equipment = [], removeFavoriteAction }) {
+  const { removeFavoriteLocal } = useFavorites()
+  const [items, setItems] = useState(equipment)
   const [page, setPage] = useState(1)
+  const [removingIds, setRemovingIds] = useState(() => new Set())
+  const [clearing, setClearing] = useState(false)
 
-  const savedEquipment = useMemo(() => {
-    const byId = new Map(equipment.map((item) => [String(item._id), item]))
-
-    return favorites.map((id) => byId.get(id)).filter(Boolean)
-  }, [equipment, favorites])
+  const savedEquipment = useMemo(() => items, [items])
 
   const totalPages = Math.max(1, Math.ceil(savedEquipment.length / PAGE_SIZE))
   const currentPage = Math.min(Math.max(page, 1), totalPages)
@@ -170,25 +171,84 @@ export function FavoritesView({ equipment = [] }) {
     startIndex + PAGE_SIZE
   )
 
-  const handleRemove = (item) => {
-    removeFavorite(item._id)
-    toast.add({
-      title: "Removed from favorites",
-      description: `${item.equipmentName} is no longer saved.`,
-    })
-  }
+  const handleRemove = async (item) => {
+    const key = String(item._id)
 
-  const handleClearAll = () => {
-    if (savedEquipment.length === 0) {
+    if (!removeFavoriteAction || removingIds.has(key) || clearing) {
       return
     }
 
-    clearFavorites()
-    setPage(1)
-    toast.add({
-      title: "Favorites cleared",
-      description: "All saved equipment has been removed.",
-    })
+    const previous = items
+    setRemovingIds((current) => new Set(current).add(key))
+    setItems((current) => current.filter((entry) => String(entry._id) !== key))
+
+    try {
+      await removeFavoriteAction(key)
+      removeFavoriteLocal(key)
+      toast.add({
+        title: "Removed from favorites",
+        description: `${item.equipmentName} is no longer saved.`,
+      })
+    } catch {
+      setItems(previous)
+      toast.add({
+        title: "Could not remove favorite",
+        description: "Please try again in a moment.",
+      })
+    } finally {
+      setRemovingIds((current) => {
+        const next = new Set(current)
+        next.delete(key)
+        return next
+      })
+    }
+  }
+
+  const handleClearAll = async () => {
+    if (!removeFavoriteAction || clearing || savedEquipment.length === 0) {
+      return
+    }
+
+    const previous = items
+    setClearing(true)
+    setItems([])
+
+    try {
+      const results = await Promise.allSettled(
+        previous.map((item) => removeFavoriteAction(String(item._id)))
+      )
+      const removedItems = previous.filter(
+        (_, index) => results[index]?.status === "fulfilled"
+      )
+      const remainingItems = previous.filter(
+        (_, index) => results[index]?.status !== "fulfilled"
+      )
+
+      removedItems.forEach((item) => removeFavoriteLocal(String(item._id)))
+      setItems(remainingItems)
+
+      if (remainingItems.length > 0) {
+        toast.add({
+          title: "Some favorites were not removed",
+          description: "Please try again in a moment.",
+        })
+        return
+      }
+
+      setPage(1)
+      toast.add({
+        title: "Favorites cleared",
+        description: "All saved equipment has been removed.",
+      })
+    } catch {
+      setItems(previous)
+      toast.add({
+        title: "Could not clear favorites",
+        description: "Please try again in a moment.",
+      })
+    } finally {
+      setClearing(false)
+    }
   }
 
   return (
@@ -237,25 +297,22 @@ export function FavoritesView({ equipment = [] }) {
           <button
             type="button"
             onClick={handleClearAll}
-            disabled={savedEquipment.length === 0}
+            disabled={clearing || savedEquipment.length === 0}
             className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/40 px-3.5 py-2 text-[11px] font-semibold text-[#d8b4fe] transition hover:bg-purple-500/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Trash2 className="size-3.5" />
-            Clear All
+            {clearing ? "Clearing..." : "Clear All"}
           </button>
         </div>
 
-        {!ready ? (
-          <p className="py-12 text-center text-[12px] text-white/40">
-            Loading favorites...
-          </p>
-        ) : visibleEquipment.length > 0 ? (
+        {visibleEquipment.length > 0 ? (
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {visibleEquipment.map((item) => (
               <FavoriteCard
                 key={item._id}
                 item={item}
                 onRemove={handleRemove}
+                pending={removingIds.has(String(item._id))}
               />
             ))}
           </div>
@@ -281,7 +338,7 @@ export function FavoritesView({ equipment = [] }) {
           </div>
         )}
 
-        {ready && savedEquipment.length > 0 ? (
+        {savedEquipment.length > 0 ? (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-4">
             <p className="text-[11px] text-white/40">
               Showing {startIndex + 1} –{" "}

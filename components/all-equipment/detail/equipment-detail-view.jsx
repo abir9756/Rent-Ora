@@ -1,6 +1,8 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
   CalendarDays,
   ChevronRight,
@@ -14,7 +16,9 @@ import {
 
 import { cn } from "@/lib/utils"
 import { getRentalPeriodLabel } from "@/lib/payment"
+import { authClient } from "@/lib/auth-client"
 import { useFavorites } from "@/lib/favorites"
+import { toast } from "@/components/ui/toast"
 import { EquipmentImage } from "@/components/all-equipment/equipment-image"
 import {
   formatPrice,
@@ -55,8 +59,54 @@ function InfoRow({ icon: Icon, label, children }) {
 }
 
 export function EquipmentDetailView({ equipment, breadcrumb }) {
+  const router = useRouter()
+  const { data: session } = authClient.useSession()
   const { ready, isFavorite, toggleFavorite } = useFavorites()
+  const [saving, setSaving] = useState(false)
   const saved = ready && isFavorite(equipment._id)
+
+  const handleFavoriteClick = async () => {
+    if (saving) {
+      return
+    }
+
+    if (!session?.user) {
+      toast.add({
+        title: "Sign in to save favorites",
+        description: "Use a customer account to save equipment.",
+      })
+      router.push("/signIn")
+      return
+    }
+
+    if (session.user.role !== "customer") {
+      toast.add({
+        title: "Customer accounts only",
+        description: "Only customer accounts can save favorites.",
+      })
+      return
+    }
+
+    setSaving(true)
+    const result = await toggleFavorite(equipment._id)
+    setSaving(false)
+
+    if (!result?.ok) {
+      toast.add({
+        title: "Could not update favorites",
+        description: result?.error ?? "Please try again in a moment.",
+      })
+      return
+    }
+
+    toast.add({
+      title: result.saved ? "Saved to favorites" : "Removed from favorites",
+      description: result.saved
+        ? `${equipment.equipmentName} was added to your favorites.`
+        : `${equipment.equipmentName} was removed from your favorites.`,
+    })
+    router.push("/dashboard/customer/favorites")
+  }
   const category = getCategoryMeta(equipment.category)
   const rating = getRating(equipment)
   const available = Number(equipment.availableQuantity) || 0
@@ -119,12 +169,13 @@ export function EquipmentDetailView({ equipment, breadcrumb }) {
 
               <button
                 type="button"
-                onClick={() => toggleFavorite(equipment._id)}
+                onClick={handleFavoriteClick}
+                disabled={saving}
                 aria-label={
                   saved ? "Remove from favorites" : "Add to favorites"
                 }
                 className={cn(
-                  "absolute top-3 right-3 grid size-9 place-items-center rounded-full backdrop-blur transition",
+                  "absolute top-3 right-3 grid size-9 place-items-center rounded-full backdrop-blur transition disabled:cursor-not-allowed disabled:opacity-60",
                   saved
                     ? "bg-rose-500 text-white"
                     : "bg-[#171936]/80 text-white/80 hover:text-rose-300"
@@ -148,9 +199,10 @@ export function EquipmentDetailView({ equipment, breadcrumb }) {
 
                 <button
                   type="button"
-                  onClick={() => toggleFavorite(equipment._id)}
+                  onClick={handleFavoriteClick}
+                  disabled={saving}
                   className={cn(
-                    "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3.5 text-[11px] font-semibold transition",
+                    "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3.5 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
                     saved
                       ? "border-rose-400/50 bg-rose-500/15 text-rose-200"
                       : "border-purple-500/40 text-[#d8b4fe] hover:bg-purple-500/10 hover:text-white"

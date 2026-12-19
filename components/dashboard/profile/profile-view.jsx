@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import Image from "next/image"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
   BadgeCheck,
@@ -90,6 +91,9 @@ export function ProfileView({ user, rentalCount = 0 }) {
       100
   )
 
+  const favoritesHref =
+    user.role === "customer" ? "/dashboard/customer/favorites" : undefined
+
   const quickStats = [
     {
       label: "Total Rentals",
@@ -102,6 +106,7 @@ export function ProfileView({ user, rentalCount = 0 }) {
       value: favoriteCount,
       icon: Heart,
       className: "text-[#f472b6]",
+      href: favoritesHref,
     },
     { label: "Rating", value: "4.8", icon: Star, className: "text-amber-300" },
   ]
@@ -118,6 +123,7 @@ export function ProfileView({ user, rentalCount = 0 }) {
       value: favoriteCount,
       icon: Heart,
       iconClass: "bg-[#a855f7]/20 text-[#d8b4fe]",
+      href: favoritesHref,
     },
     {
       label: "Profile Complete",
@@ -276,11 +282,17 @@ export function ProfileView({ user, rentalCount = 0 }) {
               <div className="mt-5 grid grid-cols-3 gap-2">
                 {quickStats.map((stat) => {
                   const Icon = stat.icon
+                  const Wrapper = stat.href ? Link : "div"
 
                   return (
-                    <div
+                    <Wrapper
                       key={stat.label}
-                      className="rounded-xl border border-white/10 bg-[#12102e] px-2 py-3"
+                      {...(stat.href ? { href: stat.href } : {})}
+                      className={cn(
+                        "rounded-xl border border-white/10 bg-[#12102e] px-2 py-3",
+                        stat.href &&
+                          "block transition hover:border-purple-500/50 hover:bg-[#17133d]"
+                      )}
                     >
                       <Icon className={cn("mx-auto size-4", stat.className)} />
                       <p className="mt-1.5 text-[15px] leading-none font-bold text-white">
@@ -289,7 +301,7 @@ export function ProfileView({ user, rentalCount = 0 }) {
                       <p className="mt-1 text-[8.5px] text-white/40">
                         {stat.label}
                       </p>
-                    </div>
+                    </Wrapper>
                   )
                 })}
               </div>
@@ -633,11 +645,17 @@ export function ProfileView({ user, rentalCount = 0 }) {
             <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
               {overviewStats.map((stat) => {
                 const Icon = stat.icon
+                const Wrapper = stat.href ? Link : "div"
 
                 return (
-                  <div
+                  <Wrapper
                     key={stat.label}
-                    className="rounded-xl border border-white/10 bg-[#12102e] p-4"
+                    {...(stat.href ? { href: stat.href } : {})}
+                    className={cn(
+                      "block rounded-xl border border-white/10 bg-[#12102e] p-4",
+                      stat.href &&
+                        "transition hover:border-purple-500/50 hover:bg-[#17133d]"
+                    )}
                   >
                     <div className="flex items-center gap-2.5">
                       <span
@@ -655,7 +673,7 @@ export function ProfileView({ user, rentalCount = 0 }) {
                     <p className="mt-2 text-[10px] text-white/45">
                       {stat.label}
                     </p>
-                  </div>
+                  </Wrapper>
                 )
               })}
             </div>

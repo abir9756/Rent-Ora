@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
   ArrowRight,
+  Heart,
   Search,
   Menu,
   X,
@@ -13,6 +14,7 @@ import {
   UserRound,
 } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
+import { useFavorites } from "@/lib/favorites"
 import { UserMenu } from "@/components/home/user-menu"
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar"
 import {
@@ -32,6 +34,7 @@ const navItems = [
 export default function Navbar() {
   const { data: session } = authClient.useSession()
   const user = session?.user ?? null
+  const { favorites, ready: favoritesReady } = useFavorites()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState("")
@@ -229,6 +232,21 @@ export default function Navbar() {
             </button>
           )}
 
+          {user && role === "customer" ? (
+            <Link
+              href="/dashboard/customer/favorites"
+              aria-label="View favorites"
+              className="relative rounded-full p-2 text-white transition hover:bg-white/10 hover:text-purple-400"
+            >
+              <Heart size={21} />
+              {favoritesReady && favorites.length > 0 ? (
+                <span className="absolute top-0 right-0 grid h-4 min-w-4 place-items-center rounded-full bg-purple-600 px-1 text-[9px] font-bold text-white">
+                  {favorites.length > 99 ? "99+" : favorites.length}
+                </span>
+              ) : null}
+            </Link>
+          ) : null}
+
           {user ? (
             <UserMenu user={{ ...user, role }} />
           ) : (
@@ -334,6 +352,22 @@ export default function Navbar() {
                   <UserRound size={18} />
                   My Profile
                 </Link>
+
+                {role === "customer" ? (
+                  <Link
+                    href="/dashboard/customer/favorites"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-white/80 hover:bg-white/5"
+                  >
+                    <Heart size={18} />
+                    Favorites
+                    {favoritesReady && favorites.length > 0 ? (
+                      <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-purple-600/40 px-1.5 text-[10px] font-semibold text-[#e9d5ff]">
+                        {favorites.length}
+                      </span>
+                    ) : null}
+                  </Link>
+                ) : null}
 
                 <button
                   onClick={async () => {

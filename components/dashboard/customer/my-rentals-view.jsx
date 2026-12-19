@@ -9,7 +9,6 @@ import {
   Eye,
   Heart,
   MapPin,
-  MoreVertical,
   PackageSearch,
   UserRound,
 } from "lucide-react"
@@ -291,13 +290,6 @@ export function MyRentalsView({ application }) {
                               <Eye className="size-3" />
                               View
                             </Link>
-                            <button
-                              type="button"
-                              aria-label={`More actions for ${rental.equipmentName}`}
-                              className="grid size-7 place-items-center rounded-full border border-white/15 text-white/55 transition hover:border-purple-500/50 hover:bg-[#7c3aed]/15 hover:text-white"
-                            >
-                              <MoreVertical className="size-3.5" />
-                            </button>
                           </div>
                         </td>
                       </tr>

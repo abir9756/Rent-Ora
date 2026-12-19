@@ -3,7 +3,13 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ChevronDown, LayoutDashboard, LogOut, UserRound } from "lucide-react"
+import {
+  ChevronDown,
+  Heart,
+  LayoutDashboard,
+  LogOut,
+  UserRound,
+} from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
@@ -78,6 +84,17 @@ export function UserMenu({ user }) {
               <LayoutDashboard className="size-3.5" />
               Dashboard
             </Link>
+
+            {role === "customer" ? (
+              <Link
+                href="/dashboard/customer/favorites"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2 rounded-lg px-3 py-2 text-[12px] text-white/75 transition hover:bg-white/5 hover:text-white"
+              >
+                <Heart className="size-3.5" />
+                Favorites
+              </Link>
+            ) : null}
 
             <Link
               href="/dashboard/profile"
